@@ -23,7 +23,9 @@ import thegate.gate.GateManager;
 import thegate.gate.GateObject;
 import thegate.guis.QuickDialGUI;
 import thegate.main.ConfigManager;
+import thegate.main.GeneratorHook;
 import thegate.main.Globals;
+import thegate.main.GuiSkin;
 import thegate.main.Perms;
 import thegate.main.TheGateMain;
 
@@ -69,7 +71,7 @@ extends GUIBase {
         this.setItem(0, Material.RED_STAINED_GLASS_PANE, " ", null);
         this.setItem(8, Material.RED_STAINED_GLASS_PANE, " ", null);
         if ((this.gate.getOwnerUUID().equals(this.getPlayer().getUniqueId().toString()) || this.gate.getCoOwner().keySet().contains(this.getPlayer().getUniqueId().toString())) && this.getPlayer().hasPermission(Perms.thegate_owner_useiris.value()) || this.getPlayer().hasPermission(Perms.thegate_admin_useiris.value())) {
-            this.setItem(13, Material.FIRE_CHARGE, ConfigManager.getString("GUIS.DHD_GUI.Items.Iris", new String[0]), null);
+            this.setItem(49, Material.FIRE_CHARGE, ConfigManager.getString("GUIS.DHD_GUI.Items.Iris", new String[0]), null);
         }
         this.setItem(20, Globals.SymbolMaterial[0], "0", null);
         this.setItem(21, Globals.SymbolMaterial[1], "1", null);
@@ -85,7 +87,7 @@ extends GUIBase {
             ArrayList<String> Clear = new ArrayList<String>();
             Clear.add(ConfigManager.getString("GUIS.DHD_GUI.Items.Clear_Dial.Lore", new String[0]));
             if (!this.gate.isDialinginProssed() && !this.gate.isActive()) {
-                this.setItem(53, Material.BARRIER, ConfigManager.getString("GUIS.DHD_GUI.Items.Clear_Dial.Name", new String[0]), Clear);
+                this.setItem(51, Material.BARRIER, ConfigManager.getString("GUIS.DHD_GUI.Items.Clear_Dial.Name", new String[0]), Clear);
             }
         }
         this.setItem(32, Globals.SymbolMaterial[7], "7", null);
@@ -119,13 +121,25 @@ extends GUIBase {
             }
         }
         if (Globals.AllowQuickDial && this.getPlayer().hasPermission(Perms.thegate_user_quickdial.value()) && !this.gate.getBlockedState().equals((Object)BlockedState.block_outgoing) && !this.gate.getBlockedState().equals((Object)BlockedState.locked) && (this.getPlayer().hasPermission(Perms.thegate_admin_dialgate.value()) || this.gate.isOpen() || this.gate.hasOwningRelation(this.getPlayer()))) {
-            this.setItem(35, Material.ELYTRA, ConfigManager.getString("GUIS.DHD_GUI.Items.QuickDial", new String[0]), null);
+            this.setItem(47, Material.ELYTRA, ConfigManager.getString("GUIS.DHD_GUI.Items.QuickDial", new String[0]), null);
         }
         if (Globals.AllowDialSuggestions && this.getPlayer().hasPermission(Perms.thegate_user_dialassist.value())) {
             this.setAssistPannel();
         }
         this.available = GateManager.getGatesAsSet();
         this.available.addAll(GateManager.getGatesOnOtherServer());
+    }
+
+    /** With the resource pack skin, every background pane (also the dial-suggestion placeholders, which
+     *  are put back whenever the suggestions change) is made invisible before the menu is redrawn. */
+    @Override
+    public void refreshItems() {
+        if (GuiSkin.dhdEnabled()) {
+            for (int s = 0; s < 54; s++) {
+                GuiSkin.hideFiller(this.getStoredItem(s));
+            }
+        }
+        super.refreshItems();
     }
 
     public boolean ListHasString(String s) {
@@ -232,15 +246,22 @@ extends GUIBase {
             }
             ++i;
         }
-        this.addGUIFunction(35, x -> {
+        this.addGUIFunction(47, x -> {
             x.player.closeInventory();
             QuickDialGUI quickDial = new QuickDialGUI(x.player, ConfigManager.getString("GUIS.DHD_GUI.GUIName", "{ADDRESS}", this.gate.getAddress()), this.gate, this);
             if (quickDial.OpenGUI()) {
                 InventoryManager.addGUI(quickDial);
             }
         }, Material.ELYTRA);
-        this.addGUIFunction(13, x -> {
+        this.addGUIFunction(49, x -> {
             x.player.closeInventory();
+            if (GeneratorHook.isIrisSwitched(this.gate)) {
+                // wired to a Redstone Generator switch: move the switch, which moves the iris
+                if (this.gate.irisAnimaiton == null && !GeneratorHook.requestIris(this.gate, !this.gate.isIrisClosed())) {
+                    x.player.sendMessage(GeneratorHook.irisRefusedMessage());
+                }
+                return;
+            }
             if (this.gate.irisAnimaiton == null) {
                 this.gate.setIrisAnimaiton(new IrisAnimation(this.gate, this.gate.isIrisClosed()));
                 if (!Globals.DoIrisAnimaiton) {
@@ -248,7 +269,7 @@ extends GUIBase {
                 }
             }
         }, Material.FIRE_CHARGE);
-        this.addGUIFunction(53, x -> {
+        this.addGUIFunction(51, x -> {
             int j = 1;
             while (j < 8) {
                 this.setItem(j, null);
@@ -322,6 +343,10 @@ extends GUIBase {
         }
         if (this.gate.hasSameNetwork(destinationGate)) {
             if (this.gate.canDial(destinationGate, player)) {
+                if (!GeneratorHook.payForDial(this.gate, destinationGate, player)) {
+                    player.closeInventory();
+                    return;
+                }
                 if (Globals.DoDialing) {
                     this.gate.dialGate(destinationGate, player);
                     player.closeInventory();
@@ -354,6 +379,10 @@ extends GUIBase {
         }
         if (!gate.canDial(destinationGate, player)) {
             player.sendMessage(ConfigManager.getString("PlayerMessages.FromGUI.DHD_GUI.Message11", new String[0]));
+            player.closeInventory();
+            return;
+        }
+        if (!GeneratorHook.payForDial(gate, null, player)) {
             player.closeInventory();
             return;
         }

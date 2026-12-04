@@ -17,6 +17,7 @@ import thegate.gate.GateManager;
 import thegate.gate.GateObject;
 import thegate.guis.DHD_GUI;
 import thegate.main.ConfigManager;
+import thegate.main.GeneratorHook;
 import thegate.main.Globals;
 import thegate.main.Perms;
 import thegate.main.TheGateMain;
@@ -125,6 +126,10 @@ extends GUIPages {
             if (this.gate.getNetwork().equals(destinationGate.getNetwork()) || this.gate.getNetwork().equals(destinationGate.getSecondaryNetwork()) || this.gate.getSecondaryNetwork().equals(destinationGate.getNetwork())) {
                 if (GateManager.hasGateWithAddress(Address)) {
                     if (!(destinationGate.isActive() || this.gate.isActive() || destinationGate.getBlockedState().equals((Object)BlockedState.block_incoming) || destinationGate.getBlockedState().equals((Object)BlockedState.locked) || this.gate.getBlockedState().equals((Object)BlockedState.block_outgoing) || this.gate.getBlockedState().equals((Object)BlockedState.locked) || destinationGate.isDialinginProssed() || this.gate.isDialinginProssed())) {
+                        if (!GeneratorHook.payForDial(this.gate, destinationGate, this.getPlayer())) {
+                            this.getPlayer().closeInventory();
+                            return;
+                        }
                         destinationGate.Activate(this.gate.getAddress(), false, this.getPlayer());
                         this.gate.Activate(destinationGate.getAddress(), true, this.getPlayer());
                         this.getPlayer().closeInventory();
@@ -162,6 +167,10 @@ extends GUIPages {
             return;
         }
         if (TheGateMain.SaveLoadInterface.hasGateWithAddressInTableGates(Address) && destinationGate.isOpen()) {
+            if (!GeneratorHook.payForDial(gate, null, this.getPlayer())) {
+                this.getPlayer().closeInventory();
+                return;
+            }
             gate.Activate(Address, true, this.getPlayer());
             this.getPlayer().closeInventory();
             return;

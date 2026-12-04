@@ -6,7 +6,7 @@
 
     <groupId>thegate</groupId>
     <artifactId>The_Gate</artifactId>
-    <version>3.0.6mc26.2-ppr</version>
+    <version>3.3.0mc26.3-ppr</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -15,22 +15,14 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!--
-            NOTE for Tony: pin these to the exact latest tags before building.
-            I could not fetch repo.papermc.io / repo.codemc.io / the EntityLib maven
-            host from my sandbox (not on my network allowlist), so I could not verify
-            these resolve. Your machine has normal internet access, so:
-              - paper-api: check https://docs.papermc.io/paper/dev/project-setup/ for
-                the current recommended version string for 26.2 (range below should work).
-              - packetevents: check https://github.com/retrooper/packetevents/releases
-                for the latest version (2.13.0 was current as of this writing, and
-                explicitly added 26.2 support).
-              - entitylib: check https://github.com/Tofaa2/EntityLib for the latest
-                release tag/version and confirm the correct groupId (it has moved
-                between com.github.Tofaa2.EntityLib on JitPack and io.github.tofaa2
-                on their own maven host at maven.pvphub.me/tofaa - use whichever the
-                README currently documents).
+            Versions for the Minecraft 26.3 build:
+              - packetevents 2.14.0 is the first release with 26.3 support (PR #1582, released 2026-09-23).
+                2.13.x only knows up to 26.2 and is refused on a 26.3 server (26.3 added 3 packets).
+              - entitylib 3.3.6-SNAPSHOT tracks the latest PacketEvents; it is a snapshot, so the
+                pvphub repository below has updatePolicy=always.
+              - paper-api: see the version range in <dependencies>.
         -->
-        <packetevents.version>2.13.0</packetevents.version>
+        <packetevents.version>2.14.0</packetevents.version>
         <entitylib.version>3.3.6-SNAPSHOT</entitylib.version>
     </properties>
 
@@ -62,13 +54,40 @@
                 <updatePolicy>always</updatePolicy>
             </snapshots>
         </repository>
+        <!-- Geyser API - only needed for the optional Bedrock-visibility compatibility check in BedrockCompat -->
+        <repository>
+            <id>opencollab-snapshot-repo</id>
+            <url>https://repo.opencollab.dev/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+        <!-- Geyser's own transitive deps (org.geysermc.api:base-api, org.cloudburstmc.math:immutable)
+             are RELEASE artifacts and live on the separate maven-releases host, not maven-snapshots. -->
+        <repository>
+            <id>opencollab-release-repo</id>
+            <url>https://repo.opencollab.dev/maven-releases/</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
     </repositories>
 
     <dependencies>
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>[26.2.build,)</version>
+            <!-- Floats to the newest Paper 26.3 build (currently on the BETA channel, e.g. 26.3.build.159-beta).
+                 To make builds reproducible, replace the range with one exact build string.
+                 Upper bound (26.4 exclusive) stops a future Paper release outrunning the pinned
+                 PacketEvents version - bump both together deliberately. -->
+            <version>[26.3.build,26.4.build)</version>
             <scope>provided</scope>
         </dependency>
 
@@ -85,6 +104,15 @@
             <artifactId>spigot</artifactId>
             <version>${entitylib.version}</version>
             <scope>compile</scope>
+        </dependency>
+
+        <!-- Geyser API - only used (optionally, guarded) by BedrockCompat to detect Bedrock viewers.
+             The_Gate does not require Geyser to be installed; this is compile-only, never shaded. -->
+        <dependency>
+            <groupId>org.geysermc.geyser</groupId>
+            <artifactId>api</artifactId>
+            <version>2.11.2-SNAPSHOT</version>
+            <scope>provided</scope>
         </dependency>
 
         <!-- MySQL/SQLite drivers - the original plugin used these for DatabaseManager.

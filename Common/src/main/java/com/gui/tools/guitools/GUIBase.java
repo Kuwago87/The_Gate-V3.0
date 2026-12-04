@@ -33,6 +33,16 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 public abstract class GUIBase {
+    /**
+     * Optional replacement for Bukkit.createInventory (the Paper build uses it to draw resource pack
+     * skins with a custom-font title). Returning null means "make the normal inventory".
+     */
+    public interface InventoryCreator {
+        Inventory create(InventoryHolder holder, int size, String title, String tag);
+    }
+
+    public static InventoryCreator inventoryCreator = null;
+
     protected final String name;
     private Map<Integer, ItemStack> items = new HashMap<Integer, ItemStack>();
     private Map<Integer, Set<String>> itemPerms = new HashMap<Integer, Set<String>>();
@@ -61,7 +71,10 @@ public abstract class GUIBase {
         if (!this.hasAccess() && this.accessCondition != null && !this.accessCondition.access(this)) {
             return false;
         }
-        this.inventory = Bukkit.createInventory((InventoryHolder)this.OpendBy, (int)this.size, (String)this.name);
+        Inventory custom = inventoryCreator == null ? null
+                : inventoryCreator.create((InventoryHolder)this.OpendBy, this.size, this.name, this.Tag);
+        this.inventory = custom != null ? custom
+                : Bukkit.createInventory((InventoryHolder)this.OpendBy, (int)this.size, (String)this.name);
         this.refreshItems();
         this.OpendBy.openInventory(this.inventory);
         return true;
@@ -259,7 +272,7 @@ public abstract class GUIBase {
             return true;
         }
         boolean hasAccess = false;
-        if (inv.getTitle().equalsIgnoreCase(this.name)) {
+        if (inv.getTopInventory().equals(this.inventory) || inv.getTitle().equalsIgnoreCase(this.name)) {
             for (String s : this.UIAccessPermissions) {
                 if (!this.OpendBy.hasPermission(s)) continue;
                 hasAccess = true;
@@ -285,6 +298,11 @@ public abstract class GUIBase {
             return true;
         }
         return false;
+    }
+
+    /** The item prepared for this slot, even before the menu is opened (getItem reads the open window). */
+    public ItemStack getStoredItem(int index) {
+        return this.items.get(index);
     }
 
     public ItemStack getItem(int index) {

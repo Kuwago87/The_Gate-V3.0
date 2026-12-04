@@ -85,7 +85,7 @@ PluginMessageListener {
     public Set<String> InTransit = new HashSet<String>();
 
     static {
-        supportedVersions = new String[]{"26.2"};
+        supportedVersions = new String[]{"26.3"};
     }
 
     /*
@@ -130,6 +130,7 @@ PluginMessageListener {
             this.getLogger().log(Level.WARNING, "----------------------------------------------------------------------------");
         }
         Config.LoadConfig((Plugin)this);
+        GeyserSkullSync.sync();
         this.configManager = new ConfigManager((Plugin)this);
         try {
             this.configManager.CreateConfigFiles();
@@ -157,7 +158,14 @@ PluginMessageListener {
             this.getLogger().log(Level.WARNING, "https://discord.gg/w5FmUb6DrH");
             this.getLogger().log(Level.WARNING, " ");
             this.getLogger().log(Level.WARNING, "----------------------------------------------------------------------------");
-            missingConfig = true;
+            if (this.configManager.autoInsertMissingKeys()) {
+                this.reloadConfig();
+                Config.LoadConfig((Plugin)this);
+                GeyserSkullSync.sync();
+                this.getLogger().log(Level.INFO, "[The Gate] The options listed above were automatically added to your config.yml - no manual edit or restart needed.");
+            } else {
+                missingConfig = true;
+            }
         }
         if (this.configManager.hasUpdateLang()) {
             this.getLogger().log(Level.WARNING, "-------------------------------------------------------------------------------");
@@ -190,6 +198,8 @@ PluginMessageListener {
         }
         this.getServer().getPluginManager().registerEvents((Listener)this, (Plugin)this);
         this.registerCommands();
+        new BedrockEquipmentRefresher().runTaskTimer((Plugin)this, 600L, 600L); // every 30s (20 ticks/sec) - see class javadoc for why this exists
+        new GateUpdateChecker().runTaskLaterAsynchronously((Plugin)this, 100L); // once, 5s after startup - see class javadoc
         if (Globals.SaveFromat.equalsIgnoreCase("mysql")) {
             try {
                 this.dbManager = new DatabaseManager(DatabaseManager.getDatabaseInfo(Globals.MySQLPath, Globals.MySQLUserName, Globals.MySQLUserPassword, Globals.SaveFromat.toUpperCase()));
@@ -232,6 +242,8 @@ PluginMessageListener {
         } else {
             this.getLogger().log(Level.INFO, "Have a save journey");
         }
+        // optional RedstoneGenerator power (checks once a second; does nothing unless it's installed)
+        new GeneratorHook.PowerTask().runTaskTimer((Plugin)this, 40L, 20L);
         this.bStats();
     }
 
@@ -311,7 +323,8 @@ PluginMessageListener {
         ArmorStand stand = ArmorStand.CreateArmorStand(player.getLocation(), 0.0f, 0.0f, 0.0f, 0.0f);
         stand.setHeadMaterial(new ItemStack(Material.STONE));
         PackageManager.SendSpawnPackage(stand, player);
-        PackageManager.SendDespawnPackage(stand.getEntityID(), player);
+        PackageManager.SendDespawnPackage(stand.getJavaEntityID(), player);
+        PackageManager.SendDespawnPackage(stand.getBedrockEntityID(), player);
         this.OnCooldown.add(player.getName());
         GateManager.GateInRadius(player, Globals.VisibilityRadius);
         new BukkitRunnable(){

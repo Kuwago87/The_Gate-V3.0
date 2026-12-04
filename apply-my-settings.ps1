@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 
 # ---- EDIT THESE VALUES WHENEVER YOU WANT TO CHANGE WHAT GETS APPLIED ----
 $BStatsId = "32964"
-$BaseVersion = "3.0.6mc26.2"
+$BaseVersion = "3.3.0mc26.3"
 $VariantSuffix = @{
     "paper"  = "-ppr"
     "spigot" = "-spig"

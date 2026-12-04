@@ -2,7 +2,42 @@
 
 A simple Rewrite of the Gate plugin
 
-Paper & Sipgot 26.2 releases 
+Paper & Spigot 26.3 releases - current version **3.3.0mc26.3** (`-ppr` / `-spig`)
+
+## New in 3.3.0
+
+### Redstone Generator power (optional, Paper)
+When the **RedstoneGenerator** plugin is installed, gates run on its energy:
+
+| What | Rule |
+|---|---|
+| Who needs power | Only the **dialing** gate - a running generator must cover it |
+| Dialing cost (same world) | 20 + 1 energy per 50 blocks of distance |
+| Dialing cost (other world / other server) | 150 / 300 |
+| Open wormhole | +2 energy per second on the dialing gate's generator |
+| Generator stops | the wormhole closes at both ends |
+
+**Iris switch**: link a gate's **DHD** to a generator (continuous link, then a control link from a
+lever, button, plate or observer) - switch **ON = iris closed**, OFF = open. Using the iris from the
+DHD menu or a correct IDC code moves the switch to match. If the generator stops, the iris opens.
+
+Everything is in `config.yml` under `RedstoneGenerator:` (on/off, costs, load, messages).
+
+### DHD menu skin (Paper)
+The dial menu can use a background from your resource pack (`GuiSkin.DHD` in `config.yml`,
+`assets/thegate/font/gui.json` + `assets/thegate/items/blank.json` in the pack). Players without
+the pack see missing-character boxes - set `GuiSkin.DHD.Enabled: false` if you don't push the pack.
+
+### DHD layout
+The bottom symbol row is now **Quick dial · e · Iris · f · Clear dial**.
+
+See [CHANGES.md](CHANGES.md) for details.
+
+## Building
+
+Edit `$BaseVersion` in `apply-my-settings.ps1`, run `.\apply-my-settings.ps1`, then
+`.\build-variant.ps1` (see `Build-commands.txt`). Jars end up in `dist-paper\target\` and
+`dist-spigot\target\`.
 
 https://github.com/Kuwago87/The_Gate-V3.0/releases
 
@@ -24,7 +59,7 @@ Discord: https://discord.gg/w5FmUb6DrH
 Spigot: https://www.spigotmc.org/resources/the-gate.70247/
 
 ------------------------------
-The_Gate-V3.0 (minecraft 1.26.2+)
+The_Gate-V3.0 (minecraft 26.3)
 
 Modrinth: https://modrinth.com/plugin/the-gate (placeHolder)
 

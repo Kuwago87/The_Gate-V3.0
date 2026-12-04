@@ -15,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import thegate.animaitons.IrisAnimation;
 import thegate.gate.GateObject;
 import thegate.main.ConfigManager;
+import thegate.main.GeneratorHook;
 
 public class IrisIDCGUI
 extends GUIBase {
@@ -144,7 +145,10 @@ extends GUIBase {
                 return;
             }
             if (this.connectedGate.isActive() && this.connectedGate.isIrisClosed() && this.connectedGate.irisAnimaiton == null) {
-                this.connectedGate.irisAnimaiton = new IrisAnimation(this.connectedGate, true);
+                // a switch-wired iris opens by moving its switch (otherwise the switch would close it again)
+                if (!GeneratorHook.requestIris(this.connectedGate, false)) {
+                    this.connectedGate.irisAnimaiton = new IrisAnimation(this.connectedGate, true);
+                }
                 this.setItem(26, Material.ORANGE_CONCRETE, ConfigManager.getString("GUIS.IDCTransmitter.Items.Opening", new String[0]), null);
                 this.refreshItems();
             }

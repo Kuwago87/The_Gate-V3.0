@@ -1,6 +1,6 @@
 #######################################
 #-------------------------------------#
-#-	   The Gate v3.0.6mc1.26.2	   	 -#
+#-	   The Gate v3.3.0mc26.3	   	 -#
 #-------------------------------------#
 #######################################
 
@@ -152,7 +152,26 @@ GateMaterial:
     - ENDERMAN_SPAWN_EGG
   
   Default-DHD-Material: LECTERN
- 
+
+  # Bedrock (via Geyser) cannot render an arbitrary block placed in an armor stand's head slot at all -
+  # this is a confirmed, unfixable client-side limitation (see GeyserMC/Geyser#2717 and #1251), not
+  # something this plugin can work around with packets. As a workaround, Bedrock players are shown a
+  # custom-textured player skull instead of the plain block, for any material below that has a texture
+  # value configured. Leave a value blank to fall back to the plain (textureless-but-visible) armor
+  # stand for that material instead - which is what happens today for anything not listed here at all.
+  #
+  # To get a Value string for a block: go to https://minecraft-heads.com, search the block's name (e.g.
+  # "soul sand"), open its page, and copy the string from the "Value" field near the bottom of the page.
+  # These correspond to the Default-*-Material values above - if you change a gate's material to
+  # something not listed here, that material just won't be texture-corrected on Bedrock.
+  BedrockHeadTextures:
+    SOUL_SAND: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjFjZjVhMzRhNzcyMWUyOTk4N2E5YjI5ZTFhNWJmMzI0MTgzNTNlYWQwOTgxZmMzOGJmZmQ4MDJjZGQzYzYzMiJ9fX0="
+    LIGHT_GRAY_TERRACOTTA: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNmY1NWE1NzYzOWM5ZjdkYmIyNDZiMjhhMjkyY2ZmMjk4MzQ0Yzk2OWNmZDQyNTI3MDlkNGE1ZmE2NjMxMjhiOSJ9fX0="
+    HONEY_BLOCK: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGE3ZTBkNTVlYTgwNTE1Njk5NTVkYTEzODY5NzE3NGEwYmQ3NjE5MGIyZDU4Yjk5NzUwOTczN2RjZTVmYjYxZiJ9fX0="
+    SLIME_BLOCK: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNmIxZTc5NTdmZWI4NTUxMjQxZmExZTkxODEzNTZiYzBkZjU2YTIzMzIzNjE0YTg4Y2E1ZmVkNGRjYmY2YzJlIn19fQ=="
+    BLUE_STAINED_GLASS_PANE: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDgzOWU0OTA5NjIxZGJkNjA2MTdjMWU1Y2YwZWYzZGIyMWEwMWZmODNkM2Q1MGRhNzFiYjJkYWViNmZmMDg3MCJ9fX0="
+    RED_STAINED_GLASS: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTVlZmZjZTEwOWRlNTBmNTg1M2IwYzMyZGNjMWEyOGNmNjJhNTA0YjYxMGU3MWUyMmYxZmRlNmZjMWE0YjkzZCJ9fX0="
+
 ToolCustomization:
   #if the item is of value and players get permission to access these tools
   #you may want to change them to prevent selling them as materials
@@ -308,3 +327,60 @@ GateSoundSettings:
   Gate-Exit-Sound: AMBIENT_UNDERWATER_EXIT
   Gate-Exit-Volume: 1
   Gate-Exit-Pitch: 1
+
+#################################################################
+#-              Redstone Generator power (optional)            -#
+#################################################################
+# Only used when the RedstoneGenerator plugin is installed. Then the
+# DIALING gate needs a running generator whose zone covers it, and
+# dialing costs energy (a shard = 30 energy, a cluster = 480). The
+# gate being dialed needs no power. An open wormhole draws energy
+# every second and closes if the generator stops.
+# A gate's DHD can be linked to a generator like any contraption:
+# its switch opens/closes the iris (switch ON = iris closed).
+RedstoneGenerator:
+  Enabled: true
+  DialCost:
+    # same world: Base + 1 per BlocksPerEnergy blocks of distance
+    Base: 20
+    BlocksPerEnergy: 50
+    OtherWorld: 150
+    OtherServer: 300
+  # energy per second while the wormhole is open (dialing gate only)
+  WormholeLoad: 2.0
+  Messages:
+    NoPower: "&cThis gate has no power - a running Redstone Generator must cover it."
+    NotEnoughEnergy: "&cNot enough energy to dial: it needs {NEED}, the generator has {HAVE}."
+    DialCost: "&7Dialing used &d{COST} &7energy."
+    PowerLost: "&cGate {ADDRESS} lost power - the wormhole closed."
+    IrisRefused: "&cThe iris switch can't be moved right now (generator off, or a plate is held down)."
+
+#################################################################
+#-              DHD menu skin (resource pack, Paper)           -#
+#################################################################
+# The DHD dial menu draws a custom window from your resource pack
+# (assets/thegate/font/gui.json -> textures/gui/container/the_gate_font.png,
+# 1x art on a 256x256 canvas like the Redstone Generator skin),
+# and its background panes turn invisible (assets/thegate/items/blank.json).
+# Players WITHOUT the pack see a missing-character box in the title and
+# missing-texture squares - set Enabled to false if you don't push the
+# pack to everyone. Spigot builds always use the normal menu.
+GuiSkin:
+  DHD:
+    Enabled: true
+    Font: "thegate:gui"
+    # the skin character. 1x art (max 256x256) is one glyph: Columns 1, Rows 1. Bigger (hi-res)
+    # art must be cut into Columns x Rows tiles (glyph, glyph+1, ...) each TileWidth pixels wide,
+    # because the client can't draw a font glyph bigger than 256x256
+    Glyph: "\uE000"
+    Columns: 1
+    Rows: 1
+    TileWidth: 44
+    # moves the glyph to the window's left edge
+    Shift: "\uF808"
+    ShowName: true
+    # pixels to step back after the skin so the name starts at the left
+    # (176-wide art needs 169; raise it to move the name left)
+    NameShift: 169
+    NameColor: "#ffffff"
+    FillerModel: "thegate:blank"

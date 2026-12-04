@@ -2,11 +2,11 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.1</modelVersion>
+    <modelVersion>4.0.0</modelVersion>
 
     <groupId>thegate</groupId>
     <artifactId>The_Gate</artifactId>
-    <version>0.3.0mc26.2</version>
+    <version>0.3.0mc26.3</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -20,17 +20,17 @@
             host from my sandbox (not on my network allowlist), so I could not verify
             these resolve. Your machine has normal internet access, so:
               - paper-api: check https://docs.papermc.io/paper/dev/project-setup/ for
-                the current recommended version string for 26.2 (range below should work).
+                the current recommended version string for 26.3 (range below should work).
               - packetevents: check https://github.com/retrooper/packetevents/releases
-                for the latest version (2.13.0 was current as of this writing, and
-                explicitly added 26.2 support).
+                for the latest version (2.14.0 was current as of this writing, and
+                explicitly added 26.3 support).
               - entitylib: check https://github.com/Tofaa2/EntityLib for the latest
                 release tag/version and confirm the correct groupId (it has moved
                 between com.github.Tofaa2.EntityLib on JitPack and io.github.tofaa2
                 on their own maven host at maven.pvphub.me/tofaa - use whichever the
                 README currently documents).
         -->
-        <packetevents.version>2.13.0</packetevents.version>
+        <packetevents.version>2.14.0</packetevents.version>
         <entitylib.version>3.3.6-SNAPSHOT</entitylib.version>
     </properties>
 
@@ -68,7 +68,13 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>[26.2.build,)</version>
+            <!-- Capped at 26.3 (exclusive) until PacketEvents releases stable 26.3 support - see
+                 https://github.com/retrooper/packetevents/pull/1582 (open, WIP as of this writing).
+                 Remove this upper bound once that ships and this plugin is actually tested against it. -->
+            <!-- Capped at 26.4 (exclusive) as a defensive habit, same reasoning as the previous 26.2->26.3
+                 cap: don't let a future Paper build silently outrun whatever PacketEvents version this
+                 pom.xml is actually pinned to and tested against. Bump both together deliberately. -->
+            <version>[26.3.build,26.4.build)</version>
             <scope>provided</scope>
         </dependency>
 

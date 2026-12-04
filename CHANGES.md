@@ -5,13 +5,58 @@ the original plugin by EndMy5uffering.
 
 The short version: this started as a version-compatibility update (Minecraft 1.21.1 → 26.2) and
 ended up requiring a full rewrite of one specific subsystem, plus a handful of unrelated bug fixes
-found along the way. No gameplay features, commands, permissions, or config format were
-intentionally changed — the goal throughout was "make it work on 26.2, unchanged otherwise."
+found along the way. Up to 3.2.x no gameplay features, commands, permissions, or config format
+were intentionally changed — the goal was "make it work on 26.2, unchanged otherwise." **3.3.0**
+is the first release that adds features of its own (see below).
 
 This fork ships as **two build variants**, Paper and Spigot, since they ended up needing
 meaningfully different handling for one dependency (see "The Spigot variant" below). The repo is
 laid out as `common/` (shared source, both variants) + `paper/` and `spigot/` (the small number of
 files that differ per platform).
+
+## 3.3.0 - Redstone Generator power and DHD skin
+
+All new settings live in `config.yml` (added to existing files automatically on startup).
+`lang.yml` was deliberately **not** changed: The Gate disables itself when its language file is
+missing lines, so new messages are in `config.yml` under `RedstoneGenerator.Messages` instead.
+
+**Redstone Generator power** (optional soft dependency, looked up by reflection - The Gate builds
+and runs without it; Paper only, since RedstoneGenerator is a Paper plugin):
+- The **dialing** gate needs a running Redstone Generator whose zone covers it. The gate being
+  dialed needs no power.
+- Dialing costs energy, paid up front: `Base` + 1 per `BlocksPerEnergy` blocks in the same world
+  (20 + 1/50 by default), a flat `OtherWorld` (150) or `OtherServer` (300). Not enough energy =
+  the dial fails with a message.
+- An open outgoing wormhole draws `WormholeLoad` (2.0) energy per second, and closes at both ends
+  if its generator stops.
+- A gate's **DHD** block can be linked to a generator as a contraption: its switch opens/closes
+  the **iris** (switch ON = closed). The DHD menu's iris button and a correct IDC code move the
+  switch to match. Only the owner, co-owners or an admin can link a DHD.
+- `RedstoneGenerator.Enabled: false` turns all of it off.
+
+**DHD menu skin** (Paper only - custom-font titles need Paper's text components):
+- The dial menu can draw a background from the resource pack (`GuiSkin.DHD`): the title becomes
+  a glyph from `assets/thegate/font/gui.json`; the background glass panes (and the dial-suggestion
+  placeholders) become invisible through a blank item model (`assets/thegate/items/blank.json`).
+- Art bigger than 256x256 can be cut into tiles (`Columns` / `Rows` / `TileWidth`) because the
+  client can't draw a font glyph bigger than that; 1x art is one glyph (the default).
+- The skinned title is drawn in `NameColor` (white) instead of the dark `lang.yml` colours.
+
+**DHD layout**: the bottom symbol row is now Quick dial · e · Iris · f · Clear dial (slots 47-51)
+instead of iris at 13, quick dial at 35 and clear at 53.
+
+**Fixes**
+- The GUI framework recognised its own window by comparing the title text; with a skinned title
+  that failed and clicks on empty slots weren't blocked. It now compares the inventory itself.
+
+## Update to Minecraft 26.3
+
+- Built against Paper API 26.3 (currently on Paper's BETA channel) with `api-version: '26.3'`.
+- PacketEvents bumped 2.13.0 -> **2.14.0**, the first release with 26.3 support. 26.3 added three
+  clientbound packets and shifted later packet IDs, so older PacketEvents builds are refused on 26.3.
+  **Spigot variant:** the separately installed PacketEvents plugin must also be 2.14.0 or newer.
+- No gameplay, command, permission or config changes.
+- Plugin version scheme: `<plugin version>mc<minecraft version>-<ppr|spig>` (now `3.2.2mc26.3`).
 
 ## Why an update was needed at all
 
@@ -239,8 +284,8 @@ in the original plugin's angle math, unrelated to this migration. Left unchanged
 
 | Library | Version | Purpose | Paper variant | Spigot variant |
 |---|---|---|---|---|
-| Paper API | 26.2.build (range) | Server API target | provided (compile-time only) | provided (compile-time only) |
-| PacketEvents | 2.13.0 | Version-abstracted packet sending | shaded, relocated | **provided** - install separately as its own plugin |
+| Paper API | 26.3.build (range) | Server API target | provided (compile-time only) | provided (compile-time only) |
+| PacketEvents | 2.14.0 | Version-abstracted packet sending | shaded, relocated | **provided** - install separately as its own plugin |
 | EntityLib | 3.3.6-SNAPSHOT | Typed entity metadata on top of PacketEvents | shaded, relocated | shaded, relocated (with the `SpigotEntityIdProvider` patch above) |
 | Adventure API + legacy serializer | 5.2.0 | Text/color code handling | shaded, relocated | shaded, relocated |
 
