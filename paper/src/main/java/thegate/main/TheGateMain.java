@@ -281,6 +281,14 @@ PluginMessageListener {
         return GateTools.dhdLocations();
     }
 
+    /**
+     * API for Aethieus Core (looked up by name, no compile dependency): DHD lecterns get the "dhd" model
+     * from the Aethieus resource pack drawn over them.
+     */
+    public java.util.Map<org.bukkit.Location, String> blockSkins() {
+        return GateTools.blockSkins();
+    }
+
     public static void disable() {
         theGateMain.getServer().getPluginManager().disablePlugin((Plugin)theGateMain);
         if (SaveLoadInterface != null) {

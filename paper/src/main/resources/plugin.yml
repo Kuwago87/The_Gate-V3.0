@@ -20,6 +20,7 @@ softdepend:
   - IridiumSkyblock
   - Essentials
   - RedstoneGenerator
+  - AethieusCore
 
 # Geyser-Spigot moved from softdepend to loadbefore: The_Gate now writes Geyser's custom_skulls.json
 # mappings file (see GeyserSkullSync.java) from its own onEnable(), and that only helps if it happens

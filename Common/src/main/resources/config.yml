@@ -362,9 +362,10 @@ RedstoneGenerator:
 # (assets/thegate/font/gui.json -> textures/gui/container/the_gate_font.png,
 # 1x art on a 256x256 canvas like the Redstone Generator skin),
 # and its background panes turn invisible (assets/thegate/items/blank.json).
-# Players WITHOUT the pack see a missing-character box in the title and
-# missing-texture squares - set Enabled to false if you don't push the
-# pack to everyone. Spigot builds always use the normal menu.
+# The skin only shows while the Aethieus Core plugin sends players the
+# Aethieus resource pack - without Aethieus Core the menu keeps its normal
+# look. Enabled: false turns it off even with Aethieus Core. Spigot builds
+# always use the normal menu.
 GuiSkin:
   DHD:
     Enabled: true

@@ -69,6 +69,15 @@ Listener {
         return true;
     }
 
+    /** Every DHD and its skin id ("dhd"), for Aethieus Core's block skins. */
+    public static java.util.Map<Location, String> blockSkins() {
+        java.util.Map<Location, String> out = new java.util.HashMap<Location, String>();
+        for (Location l : GateTools.dhdLocations()) {
+            out.put(l, "dhd");
+        }
+        return out;
+    }
+
     /**
      * Where every DHD of this server's gates is (block locations). Used by the CustomBlocks plugin
      * through TheGateMain#dhdLocations to draw the DHD model over those lecterns.

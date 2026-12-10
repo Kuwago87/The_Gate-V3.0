@@ -16,9 +16,26 @@ public final class GuiSkin {
     private GuiSkin() {
     }
 
-    /** True if the DHD skin is turned on in config.yml and this build can draw it. */
+    /**
+     * True if the DHD skin is turned on in config.yml, this build can draw it, and the Aethieus Core plugin
+     * sends players the Aethieus resource pack (without it the menu keeps its normal look).
+     */
     public static boolean dhdEnabled() {
-        return supported && TheGateMain.theGateMain.getConfig().getBoolean("GuiSkin.DHD.Enabled", true);
+        return supported && TheGateMain.theGateMain.getConfig().getBoolean("GuiSkin.DHD.Enabled", true)
+                && aethieusPackActive();
+    }
+
+    /** True while the optional Aethieus Core plugin is running and players get its resource pack (looked up by name). */
+    public static boolean aethieusPackActive() {
+        org.bukkit.plugin.Plugin core = org.bukkit.Bukkit.getPluginManager().getPlugin("AethieusCore");
+        if (core == null || !core.isEnabled()) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(core.getClass().getMethod("resourcePackActive").invoke(core));
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return false;
+        }
     }
 
     /** Set by the Paper build once it has installed the skinned title. */
