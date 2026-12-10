@@ -6,7 +6,7 @@
 
     <groupId>thegate</groupId>
     <artifactId>The_Gate</artifactId>
-    <version>3.3.0mc26.3-spig</version>
+    <version>3.3.1mc26.3-spig</version>
     <packaging>jar</packaging>
 
     <properties>

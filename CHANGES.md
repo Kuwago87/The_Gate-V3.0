@@ -14,6 +14,21 @@ meaningfully different handling for one dependency (see "The Spigot variant" bel
 laid out as `common/` (shared source, both variants) + `paper/` and `spigot/` (the small number of
 files that differ per platform).
 
+## 3.3.1 - CustomBlocks / Aethieus Core hooks
+
+Optional hooks for the CustomBlocks and Aethieus Core plugins. All of them are looked up by
+reflection, so The Gate still builds and runs without either plugin, and nothing changes for
+servers that don't use them.
+
+- `customItems(Player)`: the gate tools a player may use (the same items as `/gatetools`), shown in
+  the CustomBlocks `/cb` menu and in the Aethieus creative tab.
+- `dhdLocations()` / `blockSkins()`: where every DHD is, so those lecterns can get the DHD model
+  from the Aethieus resource pack drawn over them. Normal lecterns don't change.
+- The DHD menu skin (`GuiSkin.DHD`) now only shows while Aethieus Core sends players the Aethieus
+  resource pack. Without it, the menu keeps its normal look instead of showing missing textures.
+- `plugin.yml`: soft dependency on `AethieusCore`.
+- Fixed the project version in the root `pom.xml` (it said 0.3.0).
+
 ## 3.3.0 - Redstone Generator power and DHD skin
 
 All new settings live in `config.yml` (added to existing files automatically on startup).
