@@ -247,6 +247,22 @@ PluginMessageListener {
         this.bStats();
     }
 
+    /**
+     * API for the CustomBlocks menu (looked up by name, no compile dependency): the gate tools this
+     * player may use.
+     */
+    public java.util.List<org.bukkit.inventory.ItemStack> customItems(org.bukkit.entity.Player viewer) {
+        return GateTools.toolItems(viewer);
+    }
+
+    /**
+     * API for the CustomBlocks plugin (looked up by name, no compile dependency): the block location
+     * of every DHD on this server, so it can draw the DHD model over those lecterns.
+     */
+    public java.util.List<org.bukkit.Location> dhdLocations() {
+        return GateTools.dhdLocations();
+    }
+
     public static void disable() {
         theGateMain.getServer().getPluginManager().disablePlugin((Plugin)theGateMain);
         if (SaveLoadInterface != null) {

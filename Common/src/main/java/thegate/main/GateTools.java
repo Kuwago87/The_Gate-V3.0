@@ -69,6 +69,54 @@ Listener {
         return true;
     }
 
+    /**
+     * Where every DHD of this server's gates is (block locations). Used by the CustomBlocks plugin
+     * through TheGateMain#dhdLocations to draw the DHD model over those lecterns.
+     */
+    public static List<Location> dhdLocations() {
+        ArrayList<Location> out = new ArrayList<Location>();
+        for (org.bukkit.World world : Bukkit.getWorlds()) {
+            java.util.Set<GateObject> gates = GateManager.getGatesInWorld(world.getName());
+            if (gates == null) continue;
+            for (GateObject gate : gates) {
+                if (gate.hasDHD() && gate.getDHD().getWorld() != null) out.add(gate.getDHD().clone());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The gate tools this player may use (all of them for null) - the same items as the /gatetools
+     * menu. Used by the CustomBlocks menu through TheGateMain#customItems.
+     */
+    public static List<ItemStack> toolItems(Player player) {
+        ArrayList<ItemStack> out = new ArrayList<ItemStack>();
+        if (player == null || player.hasPermission(Perms.thegate_admin_creategate.value()) || player.hasPermission(Perms.thegate_owner_creategate.value())) {
+            out.add(GateTools.tool(Globals.DefaultGateCreationTool, "CreateTool"));
+        }
+        if (player == null || player.hasPermission(Perms.thegate_admin_editgate.value()) || player.hasPermission(Perms.thegate_admin_editallgates.value()) || player.hasPermission(Perms.thegate_owner_editgate.value())) {
+            out.add(GateTools.tool(Globals.DefaultGateEditTool, "EditTool"));
+        }
+        if (player == null || player.hasPermission(Perms.thegate_admin_abydoscartouche.value()) || player.hasPermission(Perms.thegate_user_abydoscartouche.value())) {
+            out.add(GateTools.tool(Globals.DefaultAbydosCartouche, "AbydosCartouche"));
+        }
+        if (player == null || player.hasPermission(Perms.thegate_user_idctransmitter.value())) {
+            out.add(GateTools.tool(Globals.DefaultIDCTransmitter, "IDCTransmitter"));
+        }
+        return out;
+    }
+
+    private static ItemStack tool(org.bukkit.Material material, String key) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(ConfigManager.getString("GUIS.GateTools.Items." + key + ".Name", new String[0]));
+        ArrayList<String> lore = new ArrayList<String>();
+        lore.add(ConfigManager.getString("GUIS.GateTools.Items." + key + ".Lore", new String[0]));
+        meta.setLore(lore);
+        item.setItemMeta(meta);
+        return item;
+    }
+
     private void GATETOOLSGUI(Player player) {
         Inventory invent = Bukkit.createInventory(null, (int)9, (String)ConfigManager.getString("GUIS.GateTools.GUIName", new String[0]));
         if (player.hasPermission(Perms.thegate_admin_creategate.value()) || player.hasPermission(Perms.thegate_owner_creategate.value())) {
