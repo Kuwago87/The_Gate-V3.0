@@ -121,11 +121,21 @@ public final class GeneratorHook {
             // older RedstoneGenerator: the iris switch can't be moved from the DHD menu
         }
         try {
-            c.getMethod("registerExternalTarget", String.class, Predicate.class, BiPredicate.class, BiConsumer.class)
-                    .invoke(found, "Gate DHD (iris)",
-                            (Predicate<Block>) GeneratorHook::isDhd,
-                            (BiPredicate<Player, Block>) GeneratorHook::mayLink,
-                            (BiConsumer<Block, Boolean>) GeneratorHook::applyIris);
+            Predicate<Block> isTarget = GeneratorHook::isDhd;
+            BiPredicate<Player, Block> mayLink = GeneratorHook::mayLink;
+            BiConsumer<Block, Boolean> apply = GeneratorHook::applyIris;
+            try {
+                // "starts off": a linked DHD without a lever/button keeps the iris open until it's closed by
+                // hand (DHD menu), and the generator remembers that over restarts. Without this, a running
+                // generator would close the iris on its own - and a closed iris kills whoever walks through.
+                c.getMethod("registerExternalTarget", String.class, Predicate.class, BiPredicate.class,
+                                BiConsumer.class, boolean.class)
+                        .invoke(found, "Gate DHD (iris)", isTarget, mayLink, apply, true);
+            } catch (NoSuchMethodException older) {
+                // older RedstoneGenerator: a running generator closes the iris of a DHD linked without a switch
+                c.getMethod("registerExternalTarget", String.class, Predicate.class, BiPredicate.class, BiConsumer.class)
+                        .invoke(found, "Gate DHD (iris)", isTarget, mayLink, apply);
+            }
         } catch (NoSuchMethodException ignored) {
             // older RedstoneGenerator: no iris switches
         } catch (ReflectiveOperationException | RuntimeException ex) {
@@ -335,7 +345,10 @@ public final class GeneratorHook {
         return g != null && (g.hasOwningRelation(p) || p.hasPermission(Perms.thegate_admin_editgate.value()));
     }
 
-    /** Called by RedstoneGenerator once a second for a linked DHD: switch ON = iris closed. */
+    /**
+     * Called by RedstoneGenerator once a second for a linked DHD: switch ON = iris closed. Without a lever or
+     * button, the iris stays open until it's closed from the DHD menu (registered as "starts off").
+     */
     private static void applyIris(Block b, Boolean on) {
         GateObject g = gateOfDhd(b);
         if (g == null) {
