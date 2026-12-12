@@ -14,6 +14,16 @@ meaningfully different handling for one dependency (see "The Spigot variant" bel
 laid out as `common/` (shared source, both variants) + `paper/` and `spigot/` (the small number of
 files that differ per platform).
 
+## 3.3.2 - The iris stays off with the Redstone Generator
+
+A DHD linked to a Redstone Generator was registered as a normal contraption, so the generator
+switched it on - closing the iris - whenever it had no controls, including after every restart. With
+`kill-on-iris` that killed players walking through any gate whose iris code they didn't have.
+
+The iris is now registered as "starts off" (`registerExternalTarget(..., true)`, Redstone Generator
+1.3.0): without controls it stays as it is until switched by hand. With an older Redstone Generator
+The Gate falls back to the old registration.
+
 ## 3.3.1 - CustomBlocks / Aethieus Core hooks
 
 Optional hooks for the CustomBlocks and Aethieus Core plugins. All of them are looked up by

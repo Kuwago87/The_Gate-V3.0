@@ -1,5 +1,5 @@
 name: The_Gate
-version: 3.3.1mc26.3-ppr
+version: 3.3.2mc26.3-ppr
 main: thegate.main.TheGateMain
 load: POSTWORLD
 authors: ['EndMySuffering', 'donner', 'lukas123313']
