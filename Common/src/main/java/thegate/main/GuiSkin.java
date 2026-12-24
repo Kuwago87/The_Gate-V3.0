@@ -13,21 +13,27 @@ import org.bukkit.inventory.meta.ItemMeta;
  */
 public final class GuiSkin {
 
+    /** Aetherius Core, also under its old (misspelled) name AethieusCore, or null. */
+    private static org.bukkit.plugin.Plugin findAetheriusCore() {
+        org.bukkit.plugin.Plugin core = org.bukkit.Bukkit.getPluginManager().getPlugin("AetheriusCore");
+        return core != null ? core : org.bukkit.Bukkit.getPluginManager().getPlugin("AethieusCore");
+    }
+
     private GuiSkin() {
     }
 
     /**
-     * True if the DHD skin is turned on in config.yml, this build can draw it, and the Aethieus Core plugin
-     * sends players the Aethieus resource pack (without it the menu keeps its normal look).
+     * True if the DHD skin is turned on in config.yml, this build can draw it, and the Aetherius Core plugin
+     * sends players the Aetherius resource pack (without it the menu keeps its normal look).
      */
     public static boolean dhdEnabled() {
         return supported && TheGateMain.theGateMain.getConfig().getBoolean("GuiSkin.DHD.Enabled", true)
-                && aethieusPackActive();
+                && aetheriusPackActive();
     }
 
-    /** True while the optional Aethieus Core plugin is running and players get its resource pack (looked up by name). */
-    public static boolean aethieusPackActive() {
-        org.bukkit.plugin.Plugin core = org.bukkit.Bukkit.getPluginManager().getPlugin("AethieusCore");
+    /** True while the optional Aetherius Core plugin is running and players get its resource pack (looked up by name). */
+    public static boolean aetheriusPackActive() {
+        org.bukkit.plugin.Plugin core = findAetheriusCore();
         if (core == null || !core.isEnabled()) {
             return false;
         }
@@ -35,6 +41,23 @@ public final class GuiSkin {
             return Boolean.TRUE.equals(core.getClass().getMethod("resourcePackActive").invoke(core));
         } catch (ReflectiveOperationException | RuntimeException ex) {
             return false;
+        }
+    }
+
+    /**
+     * The item model of an Aetherius Core skin (like "event_horizon") as "namespace:path", or null without
+     * Aetherius Core, without its resource pack, or when that model isn't in the pack (looked up by name).
+     */
+    public static String skinModel(String id) {
+        org.bukkit.plugin.Plugin core = findAetheriusCore();
+        if (core == null || !core.isEnabled()) {
+            return null;
+        }
+        try {
+            Object out = core.getClass().getMethod("skinModel", String.class).invoke(core, id);
+            return out instanceof String s ? s : null;
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return null;
         }
     }
 
@@ -49,17 +72,22 @@ public final class GuiSkin {
         if (item == null || !isFiller(item.getType())) {
             return;
         }
-        String model = TheGateMain.theGateMain.getConfig().getString("GuiSkin.DHD.FillerModel", "thegate:blank");
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
             return;
         }
+        blankModel(meta);
+        meta.setHideTooltip(true);
+        item.setItemMeta(meta);
+    }
+
+    /** Gives an item the pack's invisible model (GuiSkin.DHD.FillerModel). */
+    static void blankModel(ItemMeta meta) {
+        String model = TheGateMain.theGateMain.getConfig().getString("GuiSkin.DHD.FillerModel", "thegate:blank");
         NamespacedKey key = model == null || model.isBlank() ? null : NamespacedKey.fromString(model);
         if (key != null) {
             meta.setItemModel(key);
         }
-        meta.setHideTooltip(true);
-        item.setItemMeta(meta);
     }
 
     private static boolean isFiller(Material m) {

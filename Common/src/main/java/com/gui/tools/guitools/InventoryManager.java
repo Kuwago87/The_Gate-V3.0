@@ -90,6 +90,7 @@ implements Listener {
             switch (action) {
                 case MOVE_TO_OTHER_INVENTORY: {
                     e.setCancelled(true);
+                    gui.onShiftClickFromInventory(e);
                     return;
                 }
                 case HOTBAR_MOVE_AND_READD: {

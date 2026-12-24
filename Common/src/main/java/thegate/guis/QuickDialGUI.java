@@ -43,6 +43,7 @@ extends GUIPages {
     }
 
     public void setup() {
+        boolean anyNetwork = thegate.main.GeneratorHook.dialsAnyNetwork(this.gate);
         Set<GateObject> gates = GateManager.getGatesAsSet();
         if (Globals.UseBungee) {
             gates.addAll(GateManager.getGatesOnOtherServer());
@@ -50,13 +51,13 @@ extends GUIPages {
         List<GateObject> sortedList = gates.stream().sorted((x, y) -> x.getAddress().compareTo(y.getAddress())).collect(Collectors.toList());
         List<GateObject> owned = sortedList.stream().filter(x -> {
             if ((x.getOwnerUUID().equals(this.getPlayer().getUniqueId().toString()) || x.getCoOwner().keySet().contains(this.getPlayer().getUniqueId().toString())) && !x.getAddress().equals(this.gate.getAddress())) {
-                return this.gate.getNetwork().equals(x.getNetwork()) || this.gate.getNetwork().equals(x.getSecondaryNetwork()) || this.gate.getSecondaryNetwork().equals(x.getNetwork());
+                return anyNetwork || this.gate.sharesNetwork(x);
             }
             return false;
         }).collect(Collectors.toList());
         List<GateObject> accessable = sortedList.stream().filter(x -> {
             if (!x.getAddress().equals(this.gate.getAddress()) && (this.getPlayer().hasPermission(String.valueOf(Perms.thegate_user_visablenetwork_.value()) + x.getNetwork()) || !x.getSecondaryNetwork().equals("null") && this.getPlayer().hasPermission(String.valueOf(Perms.thegate_user_visablenetwork_.value()) + x.getSecondaryNetwork())) && (x.isOpen() || this.getPlayer().hasPermission(Perms.thegate_admin_dialgate.value())) && !x.getOwnerUUID().equals(this.getPlayer().getUniqueId().toString()) && !x.getCoOwner().keySet().contains(this.getPlayer().getUniqueId().toString())) {
-                return this.gate.getNetwork().equals(x.getNetwork()) || this.gate.getNetwork().equals(x.getSecondaryNetwork()) || this.gate.getSecondaryNetwork().equals(x.getNetwork());
+                return anyNetwork || this.gate.sharesNetwork(x);
             }
             return false;
         }).collect(Collectors.toList());
@@ -123,7 +124,7 @@ extends GUIPages {
                 this.getPlayer().sendMessage(ConfigManager.getString("PlayerMessages.GlobalText.NoPermission", new String[0]));
                 return;
             }
-            if (this.gate.getNetwork().equals(destinationGate.getNetwork()) || this.gate.getNetwork().equals(destinationGate.getSecondaryNetwork()) || this.gate.getSecondaryNetwork().equals(destinationGate.getNetwork())) {
+            if (this.gate.hasSameNetwork(destinationGate)) {
                 if (GateManager.hasGateWithAddress(Address)) {
                     if (!(destinationGate.isActive() || this.gate.isActive() || destinationGate.getBlockedState().equals((Object)BlockedState.block_incoming) || destinationGate.getBlockedState().equals((Object)BlockedState.locked) || this.gate.getBlockedState().equals((Object)BlockedState.block_outgoing) || this.gate.getBlockedState().equals((Object)BlockedState.locked) || destinationGate.isDialinginProssed() || this.gate.isDialinginProssed())) {
                         if (!GeneratorHook.payForDial(this.gate, destinationGate, this.getPlayer())) {
@@ -156,7 +157,7 @@ extends GUIPages {
             this.getPlayer().sendMessage(ConfigManager.getString("PlayerMessages.GlobalText.NoPermission", new String[0]));
             return;
         }
-        if (!(gate.getNetwork().equals(destinationGate.getNetwork()) || gate.getNetwork().equals(destinationGate.getSecondaryNetwork()) || gate.getSecondaryNetwork().equals(destinationGate.getNetwork()))) {
+        if (!gate.hasSameNetwork(destinationGate)) {
             this.getPlayer().sendMessage(ConfigManager.getString("PlayerMessages.FromGUI.DHD_GUI.Message12", new String[0]));
             this.getPlayer().closeInventory();
             return;

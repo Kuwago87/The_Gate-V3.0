@@ -338,6 +338,8 @@ GateSoundSettings:
 # every second and closes if the generator stops.
 # A gate's DHD can be linked to a generator like any contraption:
 # its switch opens/closes the iris (switch ON = iris closed).
+# A generator can also go inside the DHD (dial menu, fourth row, first
+# slot; owner and co-owners): it then powers just that gate.
 RedstoneGenerator:
   Enabled: true
   DialCost:
@@ -346,6 +348,11 @@ RedstoneGenerator:
     BlocksPerEnergy: 50
     OtherWorld: 150
     OtherServer: 300
+    # the most a dial costs when a ZPM powers the gate, however far away the other gate is
+    # (0 = a ZPM pays the normal price, like any generator)
+    ZpmMax: 500
+  # a gate powered by a ZPM can also dial gates on other networks
+  ZpmAnyNetwork: true
   # energy per second while the wormhole is open (dialing gate only)
   WormholeLoad: 2.0
   Messages:
@@ -354,6 +361,9 @@ RedstoneGenerator:
     DialCost: "&7Dialing used &d{COST} &7energy."
     PowerLost: "&cGate {ADDRESS} lost power - the wormhole closed."
     IrisRefused: "&cThe iris switch can't be moved right now (generator off, or a plate is held down)."
+    GeneratorSlot: "&dGenerator slot"
+    GeneratorSlotLore: "&7Click with a Redstone Generator to power this gate"
+    GeneratorNotYours: "&cOnly the gate's owner and co-owners can use its generator."
 
 #################################################################
 #-              DHD menu skin (resource pack, Paper)           -#
@@ -362,10 +372,31 @@ RedstoneGenerator:
 # (assets/thegate/font/gui.json -> textures/gui/container/the_gate_font.png,
 # 1x art on a 256x256 canvas like the Redstone Generator skin),
 # and its background panes turn invisible (assets/thegate/items/blank.json).
-# The skin only shows while the Aethieus Core plugin sends players the
-# Aethieus resource pack - without Aethieus Core the menu keeps its normal
-# look. Enabled: false turns it off even with Aethieus Core. Spigot builds
+# The skin only shows while the Aetherius Core plugin sends players the
+# Aetherius resource pack - without Aetherius Core the menu keeps its normal
+# look. Enabled: false turns it off even with Aetherius Core. Spigot builds
 # always use the normal menu.
+# The event horizon as one solid, animated surface instead of glass panes. Needs the Aetherius Core plugin
+# sending players the Aetherius resource pack (with the "event_horizon" model in it); otherwise, and for
+# Bedrock players, the gate keeps the glass panes. The kawoosh still uses the panes.
+HorizonSkin:
+  Enabled: true
+  # the Aetherius Core skin id of the model
+  Skin: "event_horizon"
+  # how far the surface reaches from the middle, in blocks (2.85 tucks its edge under the ring)
+  Radius: 2.85
+  # move it up (+) or down (-) if it doesn't sit in the middle of the ring
+  OffsetY: 0.0
+  # the kawoosh: a burst of water (model "event_horizon_kawoosh") surges out of the horizon when the gate
+  # opens, instead of the flying panes. KawooshLength stretches it (1.0 = about 3 blocks out),
+  # KawooshWidth sets how thick it is (1.0 = as wide as the horizon)
+  Kawoosh: true
+  # before the kawoosh, the horizon forms from the edge inward with these models (+1 to +5)
+  FormSkin: "event_horizon_form_"
+  KawooshSkin: "event_horizon_kawoosh"
+  KawooshLength: 1.0
+  KawooshWidth: 0.5
+
 GuiSkin:
   DHD:
     Enabled: true

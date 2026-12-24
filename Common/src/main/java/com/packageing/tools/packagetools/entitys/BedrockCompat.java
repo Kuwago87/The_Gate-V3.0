@@ -18,20 +18,39 @@ final class BedrockCompat {
     // false for the rest of the server's uptime even once Geyser finishes loading moments later - exactly
     // the bug that caused the whole gate to stop appearing on Bedrock regardless of restart or reload.
     private static volatile boolean geyserPresent = false;
+    /** When a "no Geyser" answer may be checked again (milliseconds). */
+    private static volatile long nextCheck = 0L;
+    private static final long RECHECK_MS = 5000L;
 
     private BedrockCompat() {}
 
-    private static boolean isGeyserPresent() {
+    /*
+     * 3.3.3: this used to call Class.forName("org.geysermc...") on EVERY call while Geyser wasn't there. On a
+     * server without Geyser that never succeeds, and each failed lookup searches every plugin's jar while
+     * holding Paper's shared class-loading lock - once per gate part, per player. With the 30-second
+     * BedrockEquipmentRefresher re-sending whole gates (and the gate animations doing the same on other
+     * threads), that froze the server for 15+ seconds at a time. Now a "no" is cheap: Geyser is looked up
+     * by plugin name (a map lookup), at most every 5 seconds, and its class is only loaded - from Geyser's
+     * own class loader - once Geyser is actually enabled.
+     */
+    static boolean isGeyserPresent() {
         if (geyserPresent) {
             return true;
         }
+        long now = System.currentTimeMillis();
+        if (now < nextCheck) {
+            return false;
+        }
+        nextCheck = now + RECHECK_MS;
+        org.bukkit.plugin.Plugin geyser = org.bukkit.Bukkit.getPluginManager().getPlugin("Geyser-Spigot");
+        if (geyser == null || !geyser.isEnabled()) {
+            return false; // not installed, or not enabled yet (checked again in a few seconds)
+        }
         try {
-            Class.forName("org.geysermc.geyser.api.GeyserApi");
+            Class.forName("org.geysermc.geyser.api.GeyserApi", false, geyser.getClass().getClassLoader());
             geyserPresent = true;
         } catch (Throwable t) {
-            // Not present YET - could just mean Geyser hasn't finished loading. Deliberately not cached,
-            // so the next call (e.g. once a real player actually joins, well after all plugins are enabled)
-            // gets a fresh, accurate answer instead of an early false negative baked in forever.
+            // an old or unusual Geyser without this API: treated as no Geyser
         }
         return geyserPresent;
     }

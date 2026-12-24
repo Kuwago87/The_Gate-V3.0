@@ -24,9 +24,16 @@ public class BedrockEquipmentRefresher extends BukkitRunnable {
 
     @Override
     public void run() {
+        // 3.3.3: only for Bedrock players, and nothing at all without Geyser. Re-sending every gate to every
+        // Java player each 30 seconds did nothing useful and, with the old BedrockCompat, froze the server.
+        if (!com.packageing.tools.packagetools.entitys.ArmorStand.geyserPresent()) {
+            return;
+        }
         for (GateObject gate : GateManager.getGatesAsSet()) {
             for (org.bukkit.entity.Player p : gate.getPlayerInRange()) {
-                gate.getPackages().Display(p);
+                if (com.packageing.tools.packagetools.entitys.ArmorStand.isBedrock(p)) {
+                    gate.getPackages().Display(p);
+                }
             }
         }
     }

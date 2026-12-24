@@ -197,6 +197,12 @@ public class GateObject {
     }
 
     public void Vanish(Player ... p) {
+        HorizonDisc disc = this.packages.getHorizonDisc();
+        if (disc != null) {
+            for (Player player : (p == null || p.length == 0) ? this.PlayerInRange.toArray(new Player[0]) : p) {
+                disc.hideFrom(player);
+            }
+        }
         if (p.length == 0 || p == null) {
             this.packages.getEntityIDs().stream().forEach(x -> {
                 for (Player player : this.PlayerInRange) {
@@ -379,7 +385,12 @@ public class GateObject {
         return this.hasSameNetwork(other) && this.checkActivity(other) && this.checkBlockedState(other);
     }
 
+    /** Can this gate dial the other one's network: they share one, or a ZPM powers this gate. */
     public boolean hasSameNetwork(GateObject other) {
+        return this.sharesNetwork(other) || thegate.main.GeneratorHook.dialsAnyNetwork(this);
+    }
+
+    public boolean sharesNetwork(GateObject other) {
         return this.getNetwork().equals(other.getNetwork()) || this.getNetwork().equals(other.getSecondaryNetwork()) || this.getSecondaryNetwork().equals(other.getNetwork());
     }
 

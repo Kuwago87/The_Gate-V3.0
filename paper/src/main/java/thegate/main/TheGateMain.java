@@ -282,8 +282,8 @@ PluginMessageListener {
     }
 
     /**
-     * API for Aethieus Core (looked up by name, no compile dependency): DHD lecterns get the "dhd" model
-     * from the Aethieus resource pack drawn over them.
+     * API for Aetherius Core (looked up by name, no compile dependency): DHD lecterns get the "dhd" model
+     * from the Aetherius resource pack drawn over them.
      */
     public java.util.Map<org.bukkit.Location, String> blockSkins() {
         return GateTools.blockSkins();
@@ -576,6 +576,12 @@ PluginMessageListener {
             GateObject obj = GateManager.getGateByDHD(e.getBlock().getLocation());
             if (obj == null) {
                 return;
+            }
+            if (!e.isCancelled()) {
+                // a generator inside the DHD drops with its crystals
+                for (org.bukkit.inventory.ItemStack st : GeneratorHook.removeDhdGenerator(obj)) {
+                    e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation().add(0.5, 0.5, 0.5), st);
+                }
             }
             obj.setDHD(null);
             e.getPlayer().sendMessage(ConfigManager.getString("PlayerMessages.FromGUI.EditGateGUI.Message10", "{ADDRESS}", obj.getAddress()));

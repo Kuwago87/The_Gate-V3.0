@@ -2,7 +2,16 @@
 
 A simple Rewrite of the Gate plugin
 
-Paper & Spigot 26.3 releases - current version **3.3.0mc26.3** (`-ppr` / `-spig`)
+Paper & Spigot 26.3 releases - current version **3.4.0mc26.3** (`-ppr` / `-spig`)
+
+## New in 3.4.0
+
+- **Generator inside the DHD** (Paper): put a Redstone Generator in the dial menu's generator slot and it
+  powers just that gate.
+- **ZPM dialing** (Paper, Redstone Generator 1.5.0): a gate powered by a ZPM can dial any gate, on any
+  network, for at most 500 energy. Only the dialing gate needs one.
+- **Solid event horizon** (Paper, with Aetherius Core): an animated water surface instead of glass panes.
+- **Fixed** long server freezes on servers without Geyser.
 
 ## New in 3.3.0
 

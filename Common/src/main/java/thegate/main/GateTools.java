@@ -69,7 +69,7 @@ Listener {
         return true;
     }
 
-    /** Every DHD and its skin id ("dhd"), for Aethieus Core's block skins. */
+    /** Every DHD and its skin id ("dhd"), for Aetherius Core's block skins. */
     public static java.util.Map<Location, String> blockSkins() {
         java.util.Map<Location, String> out = new java.util.HashMap<Location, String>();
         for (Location l : GateTools.dhdLocations()) {
@@ -274,7 +274,7 @@ Listener {
                 if (!e.getAction().equals((Object)Action.RIGHT_CLICK_BLOCK) || !e.getClickedBlock().getType().equals((Object)Globals.DefaultDHDMaterial) || !GateManager.hasDHDatLocation(e.getClickedBlock().getLocation())) break block40;
                 e.setCancelled(true);
                 e.setCancelled(true);
-                if (!e.getPlayer().getInventory().getItemInMainHand().hasItemMeta()) break block41;
+                if (opensDhd(e.getPlayer().getInventory().getItemInMainHand())) break block41;
                 item = e.getPlayer().getInventory().getItemInMainHand();
                 meta = item.getItemMeta();
                 if (item.getType().equals((Object)Globals.DefaultGateEditTool) && meta.getDisplayName().contains(ConfigManager.getString("GUIS.GateTools.Items.EditTool.Name", new String[0]))) {
@@ -298,7 +298,7 @@ Listener {
                 }
                 break block40;
             }
-            if (!e.getPlayer().getInventory().getItemInMainHand().hasItemMeta()) {
+            if (opensDhd(e.getPlayer().getInventory().getItemInMainHand())) {
                 GateObject gate = GateManager.getGateByDHD(e.getClickedBlock().getLocation());
                 if (player.hasPermission(Perms.thegate_user_dialgate.value()) || player.hasPermission(Perms.thegate_admin_dialgate.value())) {
                     DHD_GUI dhd;
@@ -335,6 +335,11 @@ Listener {
         IrisIDCGUI idcGUI = new IrisIDCGUI(e.getPlayer(), "IDCGUI", "IDCGUI", connected);
         if (!idcGUI.OpenGUI()) return;
         InventoryManager.addGUI(idcGUI);
+    }
+
+    /** The dial menu opens with any plain item in hand, and with a Redstone Generator (to put it in the DHD). */
+    private static boolean opensDhd(org.bukkit.inventory.ItemStack inHand) {
+        return !inHand.hasItemMeta() || GeneratorHook.isGenerator(inHand);
     }
 
     public void CreateDHD(Location loc, String Address, Player player) {

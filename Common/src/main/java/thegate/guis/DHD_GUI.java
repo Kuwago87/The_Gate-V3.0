@@ -8,6 +8,7 @@
  */
 package thegate.guis;
 
+import com.gui.tools.guitools.DispatchInformations;
 import com.gui.tools.guitools.GUIBase;
 import com.gui.tools.guitools.InventoryManager;
 import java.util.ArrayList;
@@ -16,6 +17,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import thegate.animaitons.IrisAnimation;
 import thegate.gate.BlockedState;
@@ -39,10 +43,16 @@ extends GUIBase {
     private char[] charlist = new char[]{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
     private List<String> assistAddresses = new ArrayList<String>();
     private Set<GateObject> available;
+    /** The generator slot: fourth row, first slot. */
+    private static final int GENERATOR_SLOT = 27;
+    /** Shown to whoever may use it, and to everyone once there's a generator in it. */
+    private final boolean generatorSlot;
 
     public DHD_GUI(Player p, String name, GateObject gate) {
         super(p, 54, name, "DHD_GUI");
         this.gate = gate;
+        this.generatorSlot = GeneratorHook.canHoldGenerator() && gate.hasDHD()
+                && (GeneratorHook.mayUseDhdGenerator(gate, p) || GeneratorHook.dhdGeneratorIcon(gate) != null);
         this.setup();
         this.setupFunctions();
         this.CondPerms();
@@ -134,12 +144,85 @@ extends GUIBase {
      *  are put back whenever the suggestions change) is made invisible before the menu is redrawn. */
     @Override
     public void refreshItems() {
+        this.updateGeneratorSlot();
         if (GuiSkin.dhdEnabled()) {
             for (int s = 0; s < 54; s++) {
                 GuiSkin.hideFiller(this.getStoredItem(s));
             }
         }
         super.refreshItems();
+    }
+
+    // ---------- the Redstone Generator inside the DHD ----------
+    /** The dial suggestions use the first column; the one in the generator's slot moves one to the right. */
+    private int assistSlot(int slot) {
+        return this.generatorSlot && slot == GENERATOR_SLOT ? slot + 1 : slot;
+    }
+
+    private void updateGeneratorSlot() {
+        if (!this.generatorSlot) {
+            return;
+        }
+        ItemStack icon = GeneratorHook.dhdGeneratorIcon(this.gate);
+        this.setItem(GENERATOR_SLOT, icon != null ? icon : GeneratorHook.emptySlotIcon());
+    }
+
+    @Override
+    public void dispatch(DispatchInformations info) {
+        if (!this.generatorSlot || info.index != GENERATOR_SLOT) {
+            super.dispatch(info);
+            return;
+        }
+        info.event.setCancelled(true);
+        Player p = info.player;
+        if (!GeneratorHook.mayUseDhdGenerator(this.gate, p)) {
+            p.sendMessage(GeneratorHook.notYourGeneratorMessage());
+            return;
+        }
+        boolean right = info.event.getClick() == ClickType.RIGHT;
+        if (!right && info.event.getClick() != ClickType.LEFT) {
+            return;
+        }
+        ItemStack cursor = p.getItemOnCursor();
+        boolean emptyCursor = cursor == null || cursor.getType() == Material.AIR;
+        if (GeneratorHook.dhdGeneratorIcon(this.gate) == null) {
+            if (!emptyCursor && GeneratorHook.insertDhdGenerator(this.gate, cursor)) {
+                p.setItemOnCursor(oneLess(cursor));
+            }
+        } else if (right) {
+            GeneratorHook.openDhdTank(this.gate, p);
+            return;
+        } else if (emptyCursor) {
+            List<ItemStack> out = GeneratorHook.removeDhdGenerator(this.gate);
+            for (int i = 0; i < out.size(); i++) {
+                if (i == 0) {
+                    p.setItemOnCursor(out.get(0)); // the generator; its crystals go to the inventory
+                    continue;
+                }
+                for (ItemStack left : p.getInventory().addItem(out.get(i)).values()) {
+                    p.getWorld().dropItemNaturally(p.getLocation(), left);
+                }
+            }
+        }
+        this.refreshItems();
+    }
+
+    @Override
+    public void onShiftClickFromInventory(InventoryClickEvent e) {
+        if (this.generatorSlot && GeneratorHook.mayUseDhdGenerator(this.gate, this.getPlayer())
+                && GeneratorHook.insertDhdGenerator(this.gate, e.getCurrentItem())) {
+            e.setCurrentItem(oneLess(e.getCurrentItem()));
+            this.refreshItems();
+        }
+    }
+
+    private static ItemStack oneLess(ItemStack stack) {
+        if (stack.getAmount() <= 1) {
+            return null;
+        }
+        ItemStack rest = stack.clone();
+        rest.setAmount(stack.getAmount() - 1);
+        return rest;
     }
 
     public boolean ListHasString(String s) {
@@ -164,9 +247,9 @@ extends GUIBase {
             int i = 0;
             while (i < 3) {
                 if (i + 3 * index < addresses.size()) {
-                    this.setItem(18 + i * 9, Globals.SymbolMaterial[this.charString.indexOf(addresses.get(i).charAt(0))], addresses.get(i + 3 * index), null);
+                    this.setItem(this.assistSlot(18 + i * 9), Globals.SymbolMaterial[this.charString.indexOf(addresses.get(i).charAt(0))], addresses.get(i + 3 * index), null);
                 } else {
-                    this.setItem(18 + i * 9, Material.WHITE_STAINED_GLASS_PANE, " ", null);
+                    this.setItem(this.assistSlot(18 + i * 9), Material.WHITE_STAINED_GLASS_PANE, " ", null);
                 }
                 ++i;
             }
@@ -174,7 +257,7 @@ extends GUIBase {
             this.setAssistPannel();
             int i = 0;
             while (i < addresses.size()) {
-                this.setItem(9 + i * 9, Globals.SymbolMaterial[this.charString.indexOf(addresses.get(i).charAt(0))], addresses.get(i), null);
+                this.setItem(this.assistSlot(9 + i * 9), Globals.SymbolMaterial[this.charString.indexOf(addresses.get(i).charAt(0))], addresses.get(i), null);
                 ++i;
             }
         }
@@ -183,7 +266,7 @@ extends GUIBase {
     private void setAssistPannel() {
         this.setItem(9, Material.WHITE_STAINED_GLASS_PANE, " ", null);
         this.setItem(18, Material.WHITE_STAINED_GLASS_PANE, " ", null);
-        this.setItem(27, Material.WHITE_STAINED_GLASS_PANE, " ", null);
+        this.setItem(this.assistSlot(27), Material.WHITE_STAINED_GLASS_PANE, " ", null);
         this.setItem(36, Material.WHITE_STAINED_GLASS_PANE, " ", null);
         this.setItem(45, Material.WHITE_STAINED_GLASS_PANE, " ", null);
     }
@@ -233,7 +316,7 @@ extends GUIBase {
             int n2 = 0;
             while (n2 < n) {
                 Material m = materialArray[n2];
-                this.addGUIFunction(9 + i * 9, x -> {
+                this.addGUIFunction(this.assistSlot(9 + i * 9), x -> {
                     char[] address = x.item.getItemMeta().getDisplayName().toCharArray();
                     int a = 0;
                     while (a < 7) {

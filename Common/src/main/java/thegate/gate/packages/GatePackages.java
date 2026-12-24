@@ -33,6 +33,8 @@ public class GatePackages {
     public Map<ArmorStand, Vector> horizonLocations = null;
     public Map<ArmorStand, Vector> horizonHeadPosition = null;
     private Set<IrisPart> iris = new HashSet<IrisPart>();
+    /** The solid event horizon from the Aetherius pack while the gate is open, or null (see HorizonDisc). */
+    private volatile thegate.gate.HorizonDisc horizonDisc = null;
     private GateObject gate = null;
 
     public GatePackages(GateObject g) {
@@ -74,13 +76,7 @@ public class GatePackages {
             PackageManager.SendSpawnPackage(c2.LFrameTopRight, p);
         }
         if (this.gate.woosh != null) {
-            i = 1;
-            while (i <= this.gate.woosh.layerDone) {
-                for (ArmorStand armorStand : this.horizon.get(i)) {
-                    PackageManager.SendSpawnPackage(armorStand, p);
-                }
-                ++i;
-            }
+            this.gate.woosh.displayTo(p); // panes, or the solid horizon (and its burst) from the Aetherius pack
         }
         if (Globals.DisplayName && p.hasPermission(Perms.thegate_user_viewgatename.value())) {
             for (ArmorStand stand4 : this.DisplayTextStands) {
@@ -183,6 +179,14 @@ public class GatePackages {
 
     public void setHorizonHeadPosition(Map<ArmorStand, Vector> horizonHeadPosition) {
         this.horizonHeadPosition = horizonHeadPosition;
+    }
+
+    public thegate.gate.HorizonDisc getHorizonDisc() {
+        return this.horizonDisc;
+    }
+
+    public void setHorizonDisc(thegate.gate.HorizonDisc horizonDisc) {
+        this.horizonDisc = horizonDisc;
     }
 
     public Set<IrisPart> getIris() {

@@ -2,9 +2,12 @@ package thegate.main;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import thegate.animaitons.IrisAnimation;
@@ -32,6 +35,7 @@ import java.util.logging.Level;
  *   <li>a gate's DHD block can be linked to a generator as a contraption: its switch opens/closes the iris
  *       (switch ON = iris closed), and using the iris from the DHD menu moves the switch to match.</li>
  * </ul>
+ * A generator can also sit inside the DHD (a slot in its menu): it then powers just that gate, wherever it is.
  * The gate being dialed needs no power.
  */
 public final class GeneratorHook {
@@ -44,6 +48,16 @@ public final class GeneratorHook {
     private static Method availableEnergy;
     private static Method drawEnergy;
     private static Method setExternalState;
+    // a ZPM that powers the gate (both null with an older RedstoneGenerator)
+    private static Method zpmEnergy;
+    private static Method drawZpmEnergy;
+    // a generator inside a DHD (all null with an older RedstoneGenerator)
+    private static Method isGeneratorItem;
+    private static Method insertHosted;
+    private static Method removeHosted;
+    private static Method hostedIcon;
+    private static Method hostedRuns;
+    private static Method openHostedTank;
     private static boolean warned;
     /** DHD blocks RedstoneGenerator is currently driving (last time it told us the switch state). */
     private static final Map<Location, Long> driven = new HashMap<Location, Long>();
@@ -96,6 +110,9 @@ public final class GeneratorHook {
         availableEnergy = null;
         drawEnergy = null;
         setExternalState = null;
+        zpmEnergy = null;
+        drawZpmEnergy = null;
+        openHostedTank = null;
         Class<?> c = found.getClass();
         try {
             powersArea = c.getMethod("powersArea", World.class,
@@ -114,6 +131,14 @@ public final class GeneratorHook {
                     int.class, int.class, int.class, int.class, int.class, int.class, int.class, Predicate.class);
         } catch (NoSuchMethodException ex) {
             gate().getLogger().warning(PLUGIN_NAME + " is too old to charge energy for dialing - gates only need power.");
+        }
+        try {
+            zpmEnergy = c.getMethod("zpmEnergy", World.class,
+                    int.class, int.class, int.class, int.class, int.class, int.class, Predicate.class);
+            drawZpmEnergy = c.getMethod("drawZpmEnergy", World.class,
+                    int.class, int.class, int.class, int.class, int.class, int.class, int.class, Predicate.class);
+        } catch (NoSuchMethodException ignored) {
+            zpmEnergy = null; // older RedstoneGenerator: no ZPMs
         }
         try {
             setExternalState = c.getMethod("setExternalState", Block.class, boolean.class);
@@ -149,6 +174,19 @@ public final class GeneratorHook {
         } catch (ReflectiveOperationException | RuntimeException ex) {
             gate().getLogger().log(Level.WARNING, "Could not report wormhole power draw to " + PLUGIN_NAME + ".", ex);
         }
+        try {
+            isGeneratorItem = c.getMethod("isGeneratorItem", ItemStack.class);
+            insertHosted = c.getMethod("insertHostedGenerator", Block.class, ItemStack.class);
+            removeHosted = c.getMethod("removeHostedGenerator", Block.class);
+            hostedIcon = c.getMethod("hostedGeneratorIcon", Block.class);
+            hostedRuns = c.getMethod("hostedGeneratorRuns", Block.class);
+            c.getMethod("registerGeneratorHost", Predicate.class).invoke(found, (Predicate<Block>) GeneratorHook::isDhd);
+            openHostedTank = c.getMethod("openHostedTank", Player.class, Block.class); // last: the others are there too
+        } catch (NoSuchMethodException ignored) {
+            // older RedstoneGenerator: no generator slot in the DHD menu
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            gate().getLogger().log(Level.WARNING, "Could not register gate DHDs as generator holders.", ex);
+        }
         gate().getLogger().info("Hooked into " + PLUGIN_NAME + " - dialing gates now need a running generator.");
     }
 
@@ -165,6 +203,9 @@ public final class GeneratorHook {
         }
         World w = worldOf(g);
         if (w == null) {
+            return true;
+        }
+        if (dhdGeneratorRuns(g)) {
             return true;
         }
         Location l = g.getGate();
@@ -195,6 +236,66 @@ public final class GeneratorHook {
         return base + (int) Math.ceil(distance / perEnergy);
     }
 
+    // ---------------------------------------------------------------- ZPM: any gate, at a capped price
+
+    /** The most a dial costs with a ZPM, however far the other gate is (0 = ZPMs dial like other generators). */
+    private static int zpmMaxCost() {
+        return gate().getConfig().getInt("RedstoneGenerator.DialCost.ZpmMax", 500);
+    }
+
+    private static int zpmEnergyFor(GateObject from) {
+        World w = isActive() && zpmEnergy != null && zpmMaxCost() > 0 ? worldOf(from) : null;
+        if (w == null) {
+            return -1;
+        }
+        Location l = from.getGate();
+        int x = l.getBlockX();
+        int y = l.getBlockY();
+        int z = l.getBlockZ();
+        try {
+            return (Integer) zpmEnergy.invoke(generatorPlugin, w, x, y, z, x, y, z, dhdOf(from));
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            gate().getLogger().log(Level.WARNING, "Could not ask " + PLUGIN_NAME + " for a ZPM.", ex);
+            return -1;
+        }
+    }
+
+    /** True if a charged ZPM powers this gate, so it can also dial gates on other networks. */
+    public static boolean dialsAnyNetwork(GateObject from) {
+        return gate() != null && gate().getConfig().getBoolean("RedstoneGenerator.ZpmAnyNetwork", true) && zpmEnergyFor(from) > 0;
+    }
+
+    /** Lets the ZPM pay for this dial. False (and nothing paid) if there is none or it's almost empty. */
+    private static boolean payWithZpm(GateObject from, int cost, Player player) {
+        if (zpmEnergyFor(from) < cost) {
+            return false;
+        }
+        Location l = from.getGate();
+        int x = l.getBlockX();
+        int y = l.getBlockY();
+        int z = l.getBlockZ();
+        try {
+            if (!(Boolean) drawZpmEnergy.invoke(generatorPlugin, worldOf(from), x, y, z, x, y, z, cost, dhdOf(from))) {
+                return false;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            gate().getLogger().log(Level.WARNING, "Could not charge dialing energy from a ZPM.", ex);
+            return false;
+        }
+        tellCost(player, cost);
+        return true;
+    }
+
+    private static void tellCost(Player player, int cost) {
+        if (player == null) {
+            return;
+        }
+        String text = msg("DialCost", "&7Dialing used &d{COST} &7energy.", "{COST}", String.valueOf(cost));
+        if (!text.isEmpty()) {
+            player.sendMessage(text);
+        }
+    }
+
     private static Predicate<Block> dhdOf(GateObject g) {
         Location dhd = g.hasDHD() ? g.getDHD() : null;
         return b -> dhd != null && b.getX() == dhd.getBlockX() && b.getY() == dhd.getBlockY()
@@ -223,12 +324,28 @@ public final class GeneratorHook {
             return true;
         }
         int cost = dialCost(from, to);
+        int zpmCost = Math.min(cost, zpmMaxCost());
+        // too far for the normal price, or on another network: that's what a ZPM is for, and it pays for it
+        boolean needsZpm = zpmMaxCost() > 0 && cost > zpmCost || to != null && !from.sharesNetwork(to);
+        if (needsZpm && payWithZpm(from, zpmCost, player)) {
+            return true;
+        }
+        if (to != null && !from.sharesNetwork(to)) { // only a ZPM reaches another network, and this one is almost empty
+            if (player != null) {
+                player.sendMessage(msg("NotEnoughEnergy", "&cNot enough energy to dial: it needs {NEED}, the generator has {HAVE}.",
+                        "{NEED}", String.valueOf(zpmCost), "{HAVE}", String.valueOf(Math.max(0, zpmEnergyFor(from)))));
+            }
+            return false;
+        }
         Location l = from.getGate();
         int x = l.getBlockX();
         int y = l.getBlockY();
         int z = l.getBlockZ();
         try {
             int have = (Integer) availableEnergy.invoke(generatorPlugin, w, x, y, z, x, y, z, dhdOf(from));
+            if (have < cost && !needsZpm && payWithZpm(from, zpmCost, player)) {
+                return true; // the generator that covers it can't, but there's a ZPM too
+            }
             if (have < cost || !(Boolean) drawEnergy.invoke(generatorPlugin, w, x, y, z, x, y, z, cost, dhdOf(from))) {
                 if (player != null) {
                     player.sendMessage(msg("NotEnoughEnergy", "&cNot enough energy to dial: it needs {NEED}, the generator has {HAVE}.",
@@ -240,12 +357,7 @@ public final class GeneratorHook {
             gate().getLogger().log(Level.WARNING, "Could not charge dialing energy from " + PLUGIN_NAME + " - dialing for free.", ex);
             return true;
         }
-        if (player != null) {
-            String text = msg("DialCost", "&7Dialing used &d{COST} &7energy.", "{COST}", String.valueOf(cost));
-            if (!text.isEmpty()) {
-                player.sendMessage(text);
-            }
-        }
+        tellCost(player, cost);
         return true;
     }
 
@@ -315,6 +427,87 @@ public final class GeneratorHook {
             long now = System.currentTimeMillis();
             driven.values().removeIf(t -> now - t > DRIVE_FRESH_MS * 4);
         }
+    }
+
+    // ---------------------------------------------------------------- a generator inside the DHD
+
+    /** Calls a DHD generator method of RedstoneGenerator; "fallback" when it isn't there or fails. */
+    private static Object call(Method m, Object fallback, Object... args) {
+        if (!canHoldGenerator()) {
+            return fallback;
+        }
+        try {
+            return m.invoke(generatorPlugin, args);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            gate().getLogger().log(Level.WARNING, "Could not use the generator inside a DHD.", ex);
+            return fallback;
+        }
+    }
+
+    /** True if DHDs can hold a generator (RedstoneGenerator is running and new enough). */
+    public static boolean canHoldGenerator() {
+        return isActive() && openHostedTank != null;
+    }
+
+    public static boolean isGenerator(ItemStack item) {
+        return item != null && canHoldGenerator() && (Boolean) call(isGeneratorItem, false, item);
+    }
+
+    private static boolean dhdGeneratorRuns(GateObject g) {
+        Block dhd = dhdBlock(g);
+        return dhd != null && canHoldGenerator() && (Boolean) call(hostedRuns, false, dhd);
+    }
+
+    /** Who may put in, refuel or take out a DHD's generator: the owner, co-owners and admins. */
+    public static boolean mayUseDhdGenerator(GateObject g, Player p) {
+        return g.hasOwningRelation(p) || p.hasPermission(Perms.thegate_admin_editgate.value());
+    }
+
+    /** Menu icon of the generator in this gate's DHD, null if there is none. */
+    public static ItemStack dhdGeneratorIcon(GateObject g) {
+        Block dhd = dhdBlock(g);
+        return dhd == null || !canHoldGenerator() ? null : (ItemStack) call(hostedIcon, null, dhd);
+    }
+
+    /** What the empty slot shows. */
+    public static ItemStack emptySlotIcon() {
+        ItemStack item = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(msg("GeneratorSlot", "&dGenerator slot"));
+        meta.setLore(new ArrayList<String>(List.of(
+                msg("GeneratorSlotLore", "&7Click with a Redstone Generator to power this gate"))));
+        if (GuiSkin.dhdEnabled()) {
+            GuiSkin.blankModel(meta); // the skin draws the slot itself; the tooltip stays
+        }
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /** Puts one generator of this stack into the DHD. True if it went in (the caller takes one off the stack). */
+    public static boolean insertDhdGenerator(GateObject g, ItemStack stack) {
+        Block dhd = dhdBlock(g);
+        return dhd != null && isGenerator(stack) && (Boolean) call(insertHosted, false, dhd, stack);
+    }
+
+    /** Takes the generator out: its item first, then its crystals. Empty if there was none. */
+    @SuppressWarnings("unchecked")
+    public static List<ItemStack> removeDhdGenerator(GateObject g) {
+        Block dhd = dhdBlock(g);
+        return dhd == null || !canHoldGenerator() ? List.of() : (List<ItemStack>) call(removeHosted, List.of(), dhd);
+    }
+
+    /** Opens the generator's menu with just its tank (a tick later: this is called from a menu click). */
+    public static void openDhdTank(GateObject g, Player p) {
+        Bukkit.getScheduler().runTask(gate(), () -> {
+            Block dhd = dhdBlock(g);
+            if (dhd != null && p.isOnline() && canHoldGenerator()) {
+                call(openHostedTank, false, p, dhd);
+            }
+        });
+    }
+
+    public static String notYourGeneratorMessage() {
+        return msg("GeneratorNotYours", "&cOnly the gate's owner and co-owners can use its generator.");
     }
 
     // ---------------------------------------------------------------- DHD as an iris contraption

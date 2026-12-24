@@ -33,6 +33,7 @@ import org.bukkit.util.Vector;
 import thegate.gate.CreateGate;
 import thegate.gate.GateChevron;
 import thegate.gate.GateObject;
+import thegate.gate.HorizonDisc;
 import thegate.main.Globals;
 import thegate.main.TheGateMain;
 import thegate.math.GateMath;
@@ -58,6 +59,49 @@ extends BukkitRunnable {
     int till = 0;
     double woooshTime = 0.0;
     float distance = 0.0f;
+    private HorizonDisc disc = null;
+
+    private boolean kawooshStarted = false;
+
+    /** Does this player see the solid horizon (instead of the panes) once the gate is open? */
+    public boolean usesDisc(Player p) {
+        return this.disc != null && this.disc.usableFor(p);
+    }
+
+    /** Does this player see the whole opening with the pack's models (disc + water burst), no panes at all? */
+    private boolean usesBurst(Player p) {
+        return this.usesDisc(p) && this.disc.hasKawoosh();
+    }
+
+    /** Shows the horizon as it is right now to a player who just came near (see GatePackages.Display). */
+    public void displayTo(Player p) {
+        if (this.usesBurst(p) || (this.wooshDone && this.usesDisc(p))) {
+            if (this.layerDone >= 1 || this.wooshDone) this.disc.showTo(p);
+            if (this.kawooshStarted && !this.wooshDone) this.disc.showKawoosh(p);
+            return;
+        }
+        int i = 1;
+        while (i <= this.layerDone) {
+            for (ArmorStand s : this.horizon.get(i)) {
+                PackageManager.SendSpawnPackage(s, p);
+            }
+            ++i;
+        }
+    }
+
+    /** The gate is open: players with the Aetherius pack swap the panes for the solid horizon. */
+    private void showDisc() {
+        if (this.disc == null) return;
+        for (Player p : this.gate.getPlayerInRange()) {
+            if (!this.usesDisc(p)) continue;
+            for (Set<ArmorStand> set : this.horizon.values()) {
+                for (ArmorStand s : set) {
+                    PackageManager.SendDespawnPackage(s, p);
+                }
+            }
+            this.disc.showTo(p);
+        }
+    }
 
     public WooshAnimation(GateObject obj, Plugin plugin) {
         this.gate = obj;
@@ -68,13 +112,23 @@ extends BukkitRunnable {
         this.horizon = obj.getPackages().getHorizon();
         this.horizonLocations = obj.getPackages().getHorizonLocations();
         this.horizonHeadPosition = obj.getPackages().getHorizonHeadPosition();
+        // the solid horizon from the Aetherius pack (null without it: the glass panes stay)
+        HorizonDisc old = obj.getPackages().getHorizonDisc();
+        if (old != null) old.remove();
+        this.disc = HorizonDisc.create(obj);
+        obj.getPackages().setHorizonDisc(this.disc);
         Bukkit.getScheduler().runTask((Plugin)TheGateMain.theGateMain, () -> plugin.getServer().getWorld(this.gate.getWorldName()).playSound(this.gate.getGate(), Globals.DefaultGateActivateSound, Globals.DefaultGateActivateVolume, Globals.DefaultGateActivatePitch));
         this.getBlocks();
         this.runTaskTimerAsynchronously(plugin, 0L, Globals.DialingAnimationTicks);
     }
 
     private void activate() {
+        if (this.disc != null) this.disc.setSteady();
         for (Player p : this.gate.getPlayerInRange()) {
+            if (this.usesDisc(p)) {
+                this.disc.showTo(p);
+                continue;
+            }
             int i = 1;
             while (i < 6) {
                 for (ArmorStand s : this.horizon.get(i)) {
@@ -122,7 +176,12 @@ extends BukkitRunnable {
         }
         if (this.layerDone < 5 && Globals.DoVortex) {
             ++this.layerDone;
+            if (this.disc != null) this.disc.setForm(this.layerDone); // the water ring closes in a step
             for (Player p : this.gate.getPlayerInRange()) {
+                if (this.usesBurst(p)) { // the forming ring instead of the pane layers
+                    if (this.layerDone == 1) this.disc.showTo(p);
+                    continue;
+                }
                 for (ArmorStand s : this.horizon.get(this.layerDone)) {
                     PackageManager.SendSpawnPackage(s, p);
                 }
@@ -144,12 +203,27 @@ extends BukkitRunnable {
     public void Wooooosh() {
         if (this.woooshTime >= 180.0) {
             this.wooshDone = true;
+            if (this.disc != null) {
+                this.disc.endKawoosh();
+                this.disc.setSteady(); // the burst is back in: the horizon settles
+            }
+            this.showDisc();
             this.gate.setActive(true);
             return;
+        }
+        if (!this.kawooshStarted && this.disc != null && this.disc.hasKawoosh()) {
+            this.kawooshStarted = true;
+            for (Player p : this.gate.getPlayerInRange()) {
+                if (this.usesBurst(p)) this.disc.showKawoosh(p);
+            }
         }
         this.woooshTime += Globals.VortexSpeed;
         if (this.gate.isIrisClosed()) {
             return;
+        }
+        if (this.disc != null) { // the water burst surges out and back, like the panes below
+            this.disc.setKawoosh(Math.max(0.0, Math.sin(Math.toRadians(Math.min(180.0, this.woooshTime)))),
+                    (int) Math.max(1L, Globals.DialingAnimationTicks));
         }
         if (Globals.DeadlyVortex) {
             this.deadlyVortex();
@@ -243,6 +317,7 @@ extends BukkitRunnable {
             for (ArmorStand s : set) {
                 s.setHeadRotation((float)(5.0 * Math.sin(Math.toRadians(this.time))), (float)(4.0 * Math.cos(Math.toRadians(this.time))), s.getHeadZ());
                 for (Player p : this.gate.getPlayerInRange()) {
+                    if (this.usesDisc(p)) continue; // the solid horizon has its own animation
                     PackageManager.SendUpdate(s, p);
                 }
             }
@@ -250,6 +325,11 @@ extends BukkitRunnable {
     }
 
     public void Remove() {
+        if (this.disc != null) {
+            this.disc.remove();
+            if (this.gate.getPackages().getHorizonDisc() == this.disc) this.gate.getPackages().setHorizonDisc(null);
+            this.disc = null;
+        }
         for (Set<ArmorStand> set : this.horizon.values()) {
             for (ArmorStand s : set) {
                 for (Player p : this.gate.getPlayerInRange()) {

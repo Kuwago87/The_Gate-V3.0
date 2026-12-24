@@ -1,5 +1,5 @@
 name: The_Gate
-version: 3.3.2mc26.3-spig
+version: 3.4.0mc26.3-spig
 main: thegate.main.TheGateMain
 load: POSTWORLD
 authors: ['EndMySuffering', 'donner', 'lukas123313']
@@ -20,6 +20,7 @@ softdepend:
   - IridiumSkyblock
   - Essentials
   - RedstoneGenerator
+  - AetheriusCore
   - AethieusCore
 
 # Geyser-Spigot moved from softdepend to loadbefore: The_Gate now writes Geyser's custom_skulls.json

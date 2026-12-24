@@ -91,6 +91,16 @@ public class ArmorStand {
         this.bedrockMeta.setInvisible(true); // permanent - see class-level note. Never touched again after this.
     }
 
+    /** True while Geyser is installed and enabled (cheap to call - see BedrockCompat). */
+    public static boolean geyserPresent() {
+        return BedrockCompat.isGeyserPresent();
+    }
+
+    /** True for Bedrock players (Geyser), for other client-side gate parts that need the same routing. */
+    public static boolean isBedrock(Player p) {
+        return BedrockCompat.isBedrock(p);
+    }
+
     public static ArmorStand CreateArmorStand(org.bukkit.Location location, float headRotationX, float headRotationY, float headRotationZ, float rotBody) {
         WrapperEntity javaWrapper = new WrapperEntity(EntityTypes.ARMOR_STAND);
         WrapperEntity bedrockWrapper = new WrapperEntity(EntityTypes.ARMOR_STAND);

@@ -264,8 +264,8 @@ PluginMessageListener {
     }
 
     /**
-     * API for Aethieus Core (looked up by name, no compile dependency): DHD lecterns get the "dhd" model
-     * from the Aethieus resource pack drawn over them.
+     * API for Aetherius Core (looked up by name, no compile dependency): DHD lecterns get the "dhd" model
+     * from the Aetherius resource pack drawn over them.
      */
     public java.util.Map<org.bukkit.Location, String> blockSkins() {
         return GateTools.blockSkins();

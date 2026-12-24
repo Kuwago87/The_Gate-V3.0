@@ -267,6 +267,10 @@ public abstract class GUIBase {
         }
     }
 
+    /** The player shift-clicked an item in their own inventory while this menu is open (already cancelled). */
+    public void onShiftClickFromInventory(org.bukkit.event.inventory.InventoryClickEvent e) {
+    }
+
     public boolean isActionAllowed(InventoryView inv) {
         if (this.UIAccessPermissions.size() == 0) {
             return true;

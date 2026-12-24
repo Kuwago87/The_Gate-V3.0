@@ -14,6 +14,43 @@ meaningfully different handling for one dependency (see "The Spigot variant" bel
 laid out as `common/` (shared source, both variants) + `paper/` and `spigot/` (the small number of
 files that differ per platform).
 
+## 3.4.0 - ZPM dialing, a generator inside the DHD and a solid event horizon
+
+### A generator inside the DHD (Paper)
+
+With a Redstone Generator plugin that supports it, the dial menu has a generator slot (fourth row, first
+slot). The owner, co-owners or an admin put any tier of generator in it; it then powers just that gate,
+wherever the gate is. Right-click opens its tank, left-click takes it out with its crystals. It is always on
+and burns nothing while the gate is idle. A generator covering the gate still works, and pays when the one in
+the DHD can't. Breaking the DHD drops the generator. The dial suggestion that used that slot moved one to the
+right. The DHD menu also opens with a generator in hand.
+
+### A ZPM dials any gate (Paper)
+
+Needs Redstone Generator 1.5.0.
+
+A gate powered by a ZPM (in its DHD, or on an Ancient ZPM Power Station covering it, also through a
+transformer) can dial any gate: a dial never costs more than `RedstoneGenerator.DialCost.ZpmMax` (500),
+however far it is, and it isn't limited to its own networks (`RedstoneGenerator.ZpmAnyNetwork`). The ZPM
+itself pays for those dials. Only the dialing gate needs one. Locked, busy and private gates and permissions
+work as before.
+
+### A solid event horizon (Paper)
+
+With Aetherius Core sending its resource pack, an open gate shows one round, animated water surface instead of
+glass panes. It forms from the edge inward, and the kawoosh is a burst of water. Without the pack, and for
+Bedrock players, the glass panes stay. Settings: `HorizonSkin` in `config.yml`.
+
+### Fixed: server freezes without Geyser
+
+The check for Geyser searched every plugin's jar each time it ran, once per gate part and player. On a server
+without Geyser that could freeze it for 15 seconds or more. The check is cheap now, and the 30-second refresh
+only runs for Bedrock players.
+
+### Other
+
+- Finds Aetherius Core under its new name (`AetheriusCore`) as well as the old `AethieusCore`.
+
 ## 3.3.2 - The iris stays off with the Redstone Generator
 
 A DHD linked to a Redstone Generator was registered as a normal contraption, so the generator
@@ -24,19 +61,19 @@ The iris is now registered as "starts off" (`registerExternalTarget(..., true)`,
 1.3.0): without controls it stays as it is until switched by hand. With an older Redstone Generator
 The Gate falls back to the old registration.
 
-## 3.3.1 - CustomBlocks / Aethieus Core hooks
+## 3.3.1 - CustomBlocks / Aetherius Core hooks
 
-Optional hooks for the CustomBlocks and Aethieus Core plugins. All of them are looked up by
+Optional hooks for the CustomBlocks and Aetherius Core plugins. All of them are looked up by
 reflection, so The Gate still builds and runs without either plugin, and nothing changes for
 servers that don't use them.
 
 - `customItems(Player)`: the gate tools a player may use (the same items as `/gatetools`), shown in
-  the CustomBlocks `/cb` menu and in the Aethieus creative tab.
+  the CustomBlocks `/cb` menu and in the Aetherius creative tab.
 - `dhdLocations()` / `blockSkins()`: where every DHD is, so those lecterns can get the DHD model
-  from the Aethieus resource pack drawn over them. Normal lecterns don't change.
-- The DHD menu skin (`GuiSkin.DHD`) now only shows while Aethieus Core sends players the Aethieus
+  from the Aetherius resource pack drawn over them. Normal lecterns don't change.
+- The DHD menu skin (`GuiSkin.DHD`) now only shows while Aetherius Core sends players the Aetherius
   resource pack. Without it, the menu keeps its normal look instead of showing missing textures.
-- `plugin.yml`: soft dependency on `AethieusCore`.
+- `plugin.yml`: soft dependency on `AetheriusCore`.
 - Fixed the project version in the root `pom.xml` (it said 0.3.0).
 
 ## 3.3.0 - Redstone Generator power and DHD skin
